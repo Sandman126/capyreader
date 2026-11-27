@@ -4,11 +4,26 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.dp
+import com.capyreader.app.translate.LocalArticleTranslation
 import com.jocmp.mallet.LinearArticle
+import com.jocmp.mallet.LinearElement
+import com.jocmp.mallet.LinearText
+import com.jocmp.mallet.LinearTextBlockStyle
+
+/**
+ * Paragraphs shorter than this are usually captions, bylines or single words, which
+ * translate poorly and cost a request each.
+ */
+private const val MIN_TRANSLATABLE_LENGTH = 8
 
 @Composable
 fun ArticleBody(
@@ -17,24 +32,85 @@ fun ArticleBody(
     modifier: Modifier = Modifier,
     onElementPositioned: (index: Int, coordinates: LayoutCoordinates) -> Unit = { _, _ -> },
 ) {
+    val translation = LocalArticleTranslation.current
+    val windowHeight = LocalWindowInfo.current.containerSize.height
+
     Column(
         verticalArrangement = Arrangement.spacedBy(paragraphSpacing()),
         modifier = modifier.fillMaxWidth(),
     ) {
         article.elements.forEachIndexed { index, element ->
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .onGloballyPositioned { coordinates -> onElementPositioned(index, coordinates) }
-            ) {
-                ArticleElement(
-                    element = element,
-                    idToIndex = article.idToIndex,
-                    actions = actions,
-                    allowHorizontalScroll = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+            val sourceText = element.translatableText()
+
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onGloballyPositioned { coordinates ->
+                            onElementPositioned(index, coordinates)
+
+                            val isVisible = coordinates.isOnScreen(windowHeight)
+
+                            if (translation != null && sourceText != null && isVisible) {
+                                translation.reportVisible(listOf(sourceText))
+                            }
+                        }
+                ) {
+                    ArticleElement(
+                        element = element,
+                        idToIndex = article.idToIndex,
+                        actions = actions,
+                        allowHorizontalScroll = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                if (translation != null && sourceText != null) {
+                    ParagraphTranslation(text = translation.translation(sourceText))
+                }
             }
         }
     }
+}
+
+/**
+ * The translation of a paragraph, rendered directly beneath the original so the two
+ * stay together while reading.
+ */
+@Composable
+private fun ParagraphTranslation(text: String?) {
+    if (text.isNullOrBlank()) {
+        return
+    }
+
+    Text(
+        text = text,
+        style = LocalReaderStyle.current.bodyTextStyle.copy(
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp),
+    )
+}
+
+internal fun LinearElement.translatableText(): String? {
+    val text = this as? LinearText ?: return null
+
+    if (text.blockStyle != LinearTextBlockStyle.TEXT) {
+        return null
+    }
+
+    return text.text.trim().takeIf { it.length >= MIN_TRANSLATABLE_LENGTH }
+}
+
+private fun LayoutCoordinates.isOnScreen(windowHeight: Int): Boolean {
+    if (!isAttached) {
+        return false
+    }
+
+    val top = positionInWindow().y
+    val bottom = top + size.height
+
+    return bottom > 0f && top < windowHeight.toFloat()
 }

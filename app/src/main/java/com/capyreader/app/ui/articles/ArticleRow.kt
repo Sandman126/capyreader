@@ -91,6 +91,7 @@ data class ArticleRowOptions(
     val shortenTitles: Boolean = true,
     val accentColors: Boolean = false,
     val dim: Boolean = true,
+    val titleTranslation: ((String) -> String?)? = null,
 )
 
 @Composable
@@ -136,9 +137,15 @@ fun ArticleRow(
         ) {
             ArticleListItem(
                 headlineContent = {
-                    if (article.title.isNotBlank()) {
+                    // A translated title replaces the original instead of being added
+                    // below it, so a translated list stays scannable at a glance.
+                    val title = options.titleTranslation?.invoke(article.title)
+                        ?.takeIf { it.isNotBlank() }
+                        ?: article.title
+
+                    if (title.isNotBlank()) {
                         Text(
-                            article.title,
+                            title,
                             maxLines = if (options.shortenTitles) 3 else Int.MAX_VALUE,
                             overflow = TextOverflow.Ellipsis,
                             fontWeight = if (deEmphasizeFontWeight) FontWeight.Light else FontWeight.Bold,

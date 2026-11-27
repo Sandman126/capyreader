@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - fork/eink-list-page-keys
+      - fork/ai-translate
 
 concurrency:
   group: fork-apk-${{ github.ref }}

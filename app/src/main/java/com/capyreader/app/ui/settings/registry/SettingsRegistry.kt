@@ -154,6 +154,27 @@ object SettingsRegistry {
                 ),
             )
 
+            SettingsPanel.Translation -> listOf(
+                SettingsSection(
+                    title = R.string.settings_translation_section_ai,
+                    settings = listOf(
+                        Setting.TRANSLATION_ENABLED,
+                        Setting.TRANSLATION_ENDPOINT,
+                        Setting.TRANSLATION_API_KEY,
+                        Setting.TRANSLATION_MODEL,
+                        Setting.TRANSLATION_PROMPT,
+                    ),
+                ),
+                SettingsSection(
+                    title = R.string.settings_translation_section_obsidian,
+                    settings = listOf(
+                        Setting.OBSIDIAN_FOLDER,
+                        Setting.OBSIDIAN_NOTE_PATH,
+                        Setting.OBSIDIAN_TEMPLATE,
+                    ),
+                ),
+            )
+
             SettingsPanel.Advanced -> listOf(
                 SettingsSection(
                     title = R.string.settings_section_storage,
@@ -233,6 +254,14 @@ object SettingsRegistry {
             Setting.PAGE_TURN_KEYS -> R.string.settings_e_ink_page_turn_keys_title
             Setting.LIST_PAGE_TURN_KEYS -> R.string.settings_e_ink_list_page_turn_keys_title
             Setting.KEEP_SCREEN_ON -> R.string.settings_e_ink_keep_screen_on_title
+            Setting.TRANSLATION_ENABLED -> R.string.settings_translation_enabled_title
+            Setting.TRANSLATION_ENDPOINT -> R.string.settings_translation_endpoint_title
+            Setting.TRANSLATION_API_KEY -> R.string.settings_translation_api_key_title
+            Setting.TRANSLATION_MODEL -> R.string.settings_translation_model_title
+            Setting.TRANSLATION_PROMPT -> R.string.settings_translation_prompt_title
+            Setting.OBSIDIAN_FOLDER -> R.string.settings_obsidian_folder_title
+            Setting.OBSIDIAN_NOTE_PATH -> R.string.settings_obsidian_note_path_title
+            Setting.OBSIDIAN_TEMPLATE -> R.string.settings_obsidian_template_title
             Setting.THEME_MODE -> R.string.theme_mode_label
             Setting.THEME -> R.string.theme_menu_label
             Setting.PURE_BLACK -> R.string.settings_pure_black_dark_mode

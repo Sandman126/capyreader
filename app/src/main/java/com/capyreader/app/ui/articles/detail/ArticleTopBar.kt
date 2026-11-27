@@ -42,13 +42,16 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.capyreader.app.R
+import com.capyreader.app.translate.ArticleTranslation
 import com.capyreader.app.ui.articles.DeletePageDialog
 import com.capyreader.app.ui.articles.LocalArticleActions
 import com.capyreader.app.ui.articles.LocalLabelsActions
+import com.capyreader.app.ui.articles.TranslateToggleButton
 import com.capyreader.app.ui.components.ToolbarTooltip
 import com.capyreader.app.ui.fixtures.PreviewKoinApplication
 import com.capyreader.app.ui.components.LocalSnackbarHost
 import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 
 private val sizeSpec = spring<IntSize>(stiffness = 700f)
 
@@ -67,6 +70,7 @@ fun ArticleTopBar(
 ) {
     val containerColor = MaterialTheme.colorScheme.surface
     val labelsActions = LocalLabelsActions.current
+    val translation = koinInject<ArticleTranslation>()
     val (isStyleSheetOpen, setStyleSheetOpen) = rememberSaveable { mutableStateOf(false) }
     val (isDeletePageDialogOpen, setDeletePageDialogOpen) = rememberSaveable { mutableStateOf(false) }
 
@@ -103,6 +107,8 @@ fun ArticleTopBar(
                     },
                     title = {},
                     actions = {
+                        TranslateToggleButton(translation = translation)
+
                         if (canSaveExternally) {
                             val articleActions = LocalArticleActions.current
                             val snackbar = LocalSnackbarHost.current

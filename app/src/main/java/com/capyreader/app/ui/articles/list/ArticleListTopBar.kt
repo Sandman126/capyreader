@@ -15,13 +15,16 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.capyreader.app.R
 import com.capyreader.app.ui.articles.FilterActionMenu
 import com.capyreader.app.ui.articles.FilterAppBarTitle
+import com.capyreader.app.ui.articles.TranslateToggleButton
 import com.capyreader.app.ui.articles.listPaneInsets
 import com.capyreader.app.ui.components.ArticleSearch
+import com.capyreader.app.ui.fixtures.PreviewKoinApplication
 import com.jocmp.capy.ArticleFilter
 import com.jocmp.capy.Feed
 import com.jocmp.capy.Folder
 import com.jocmp.capy.SavedSearch
 import com.jocmp.capy.accounts.Source
+import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,6 +66,8 @@ fun ArticleListTopBar(
             }
         },
         actions = {
+            TranslateToggleButton(translation = koinInject())
+
             FilterActionMenu(
                 filter = filter,
                 currentFeed = currentFeed,
@@ -80,17 +85,19 @@ fun ArticleListTopBar(
 @Composable
 private fun FeedListTopBarPreview() {
     val scrollBehavior = pinnedScrollBehavior()
-    ArticleListTopBar(
-        onRequestJumpToTop = { },
-        onNavigateToDrawer = { },
-        onRemoveFolder = { _, _ -> },
-        scrollBehavior = scrollBehavior,
-        search = ArticleSearch(),
-        filter = ArticleFilter.default(),
-        currentFeed = null,
-        feeds = listOf(),
-        savedSearches = emptyList(),
-        folders = emptyList(),
-        source = Source.LOCAL,
-    )
+    PreviewKoinApplication {
+        ArticleListTopBar(
+            onRequestJumpToTop = { },
+            onNavigateToDrawer = { },
+            onRemoveFolder = { _, _ -> },
+            scrollBehavior = scrollBehavior,
+            search = ArticleSearch(),
+            filter = ArticleFilter.default(),
+            currentFeed = null,
+            feeds = listOf(),
+            savedSearches = emptyList(),
+            folders = emptyList(),
+            source = Source.LOCAL,
+        )
+    }
 }

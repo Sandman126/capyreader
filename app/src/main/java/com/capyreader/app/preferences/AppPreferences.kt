@@ -15,6 +15,7 @@ import com.jocmp.capy.articles.FontSize
 import com.jocmp.capy.articles.SortOrder
 import com.jocmp.capy.articles.TextAlignment
 import com.capyreader.app.preferences.AndroidPreferenceStore
+import com.capyreader.app.translate.TranslationDefaults
 import com.jocmp.capy.preferences.Preference
 import com.jocmp.capy.preferences.PreferenceStore
 import com.jocmp.capy.preferences.getEnum
@@ -28,6 +29,8 @@ class AppPreferences(context: Context) {
     val readerOptions = ReaderOptions(preferenceStore)
 
     val articleListOptions = ArticleListOptions(preferenceStore)
+
+    val translationOptions = TranslationOptions(preferenceStore)
 
     val isLoggedIn
         get() = accountID.get().isNotBlank()
@@ -229,5 +232,43 @@ class AppPreferences(context: Context) {
 
         val enablePageTurnKeys: Preference<Boolean>
             get() = preferenceStore.getBoolean("article_list_enable_page_turn_keys", false)
+    }
+
+    class TranslationOptions(private val preferenceStore: PreferenceStore) {
+        val enabled: Preference<Boolean>
+            get() = preferenceStore.getBoolean("translation_enabled", false)
+
+        val baseURL: Preference<String>
+            get() = preferenceStore.getString("translation_base_url", "")
+
+        val apiKey: Preference<String>
+            get() = preferenceStore.getString("translation_api_key", "")
+
+        val model: Preference<String>
+            get() = preferenceStore.getString("translation_model", "")
+
+        val cachedModels: Preference<String>
+            get() = preferenceStore.getString("translation_cached_models", "")
+
+        val prompt: Preference<String>
+            get() = preferenceStore.getString(
+                "translation_prompt",
+                TranslationDefaults.PROMPT
+            )
+
+        val obsidianFolder: Preference<String>
+            get() = preferenceStore.getString("obsidian_folder_uri", "")
+
+        val obsidianNotePath: Preference<String>
+            get() = preferenceStore.getString(
+                "obsidian_note_path",
+                TranslationDefaults.NOTE_PATH
+            )
+
+        val obsidianTemplate: Preference<String>
+            get() = preferenceStore.getString(
+                "obsidian_template",
+                TranslationDefaults.TEMPLATE
+            )
     }
 }

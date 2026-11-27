@@ -6,6 +6,7 @@ import com.capyreader.app.ui.settings.panels.DisplaySettingsViewModel
 import com.capyreader.app.ui.settings.panels.GeneralSettingsViewModel
 import com.capyreader.app.ui.settings.panels.GesturesSettingsViewModel
 import com.capyreader.app.ui.settings.panels.SettingsViewModel
+import com.capyreader.app.ui.settings.panels.TranslationSettingsViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.androidx.workmanager.dsl.worker
 import org.koin.dsl.module
@@ -35,6 +36,12 @@ val settingsModule = module {
     viewModel {
         GesturesSettingsViewModel(
             appPreferences = get(),
+        )
+    }
+    viewModel {
+        TranslationSettingsViewModel(
+            appPreferences = get(),
+            translationService = get(),
         )
     }
     viewModel {

@@ -52,6 +52,14 @@ import com.capyreader.app.ui.settings.panels.TestNotificationSettingRow
 import com.capyreader.app.ui.settings.panels.ThemeModeRow
 import com.capyreader.app.ui.settings.panels.ThemeRow
 import com.capyreader.app.ui.settings.panels.UnreadBadgesRow
+import com.capyreader.app.ui.settings.panels.ObsidianFolderRow
+import com.capyreader.app.ui.settings.panels.ObsidianNotePathRow
+import com.capyreader.app.ui.settings.panels.ObsidianTemplateRow
+import com.capyreader.app.ui.settings.panels.TranslationApiKeyRow
+import com.capyreader.app.ui.settings.panels.TranslationEnabledRow
+import com.capyreader.app.ui.settings.panels.TranslationEndpointRow
+import com.capyreader.app.ui.settings.panels.TranslationModelRow
+import com.capyreader.app.ui.settings.panels.TranslationPromptRow
 
 @Composable
 fun SettingContent(
@@ -105,6 +113,14 @@ fun SettingContent(
         Setting.PAGE_TURN_KEYS -> PageTurnKeysRow()
         Setting.LIST_PAGE_TURN_KEYS -> ListPageTurnKeysRow()
         Setting.KEEP_SCREEN_ON -> KeepScreenOnRow()
+        Setting.TRANSLATION_ENABLED -> TranslationEnabledRow()
+        Setting.TRANSLATION_ENDPOINT -> TranslationEndpointRow()
+        Setting.TRANSLATION_API_KEY -> TranslationApiKeyRow()
+        Setting.TRANSLATION_MODEL -> TranslationModelRow()
+        Setting.TRANSLATION_PROMPT -> TranslationPromptRow()
+        Setting.OBSIDIAN_FOLDER -> ObsidianFolderRow()
+        Setting.OBSIDIAN_NOTE_PATH -> ObsidianNotePathRow()
+        Setting.OBSIDIAN_TEMPLATE -> ObsidianTemplateRow()
         Setting.AUTO_DELETE -> AutoDeleteRow()
         Setting.CLEAR_ARTICLES -> ClearArticlesRow()
         Setting.CRASH_REPORTING -> CrashReportingRow()

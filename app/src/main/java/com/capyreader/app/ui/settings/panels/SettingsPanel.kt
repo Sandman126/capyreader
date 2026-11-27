@@ -10,6 +10,7 @@ import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.capyreader.app.R
 import kotlinx.parcelize.Parcelize
@@ -31,6 +32,11 @@ sealed class SettingsPanel(@StringRes val title: Int) {
     @Parcelize
     data object Reader : SettingsPanel(title = R.string.settings_reader_title), Parcelable {
         override fun icon() = Icons.AutoMirrored.Rounded.Article
+    }
+
+    @Parcelize
+    data object Translation : SettingsPanel(title = R.string.settings_translation_title), Parcelable {
+        override fun icon() = Icons.Rounded.Translate
     }
 
     @Parcelize
@@ -59,6 +65,7 @@ sealed class SettingsPanel(@StringRes val title: Int) {
                 Account,
                 ArticleList,
                 Reader,
+                Translation,
                 Display,
                 Notifications,
                 Advanced,

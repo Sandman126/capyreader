@@ -35,6 +35,8 @@ import com.capyreader.app.common.shareImage
 import com.capyreader.app.preferences.AppPreferences
 import com.capyreader.app.preferences.ReaderImageVisibility
 import com.capyreader.app.ui.ConnectivityType
+import com.capyreader.app.translate.ArticleTranslation
+import com.capyreader.app.translate.LocalArticleTranslation
 import com.capyreader.app.ui.LocalConnectivity
 import com.capyreader.app.ui.LocalLinkOpener
 import com.capyreader.app.ui.articles.ColumnScrollbar
@@ -210,9 +212,11 @@ fun ArticleReader(
 
     val showImages = rememberImageVisibility()
     val readerStyle = rememberReaderStyle(showImages = showImages)
+    val articleTranslation = koinInject<ArticleTranslation>()
 
     CompositionLocalProvider(
         LocalReaderStyle provides readerStyle,
+        LocalArticleTranslation provides articleTranslation,
     ) {
         ScrollableArticle(
             scrollState = scrollState,

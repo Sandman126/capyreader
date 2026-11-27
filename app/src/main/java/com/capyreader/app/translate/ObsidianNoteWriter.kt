@@ -1,0 +1,149 @@
+package com.capyreader.app.translate
+
+import android.content.Context
+import android.net.Uri
+import android.provider.DocumentsContract
+import com.capyreader.app.preferences.AppPreferences
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+
+/**
+ * Everything a note needs, already flattened to strings so the writer stays free of
+ * app models.
+ */
+data class ObsidianEntry(
+    val title: String = "",
+    val author: String = "",
+    val url: String = "",
+    val feed: String = "",
+    val sourceText: String = "",
+    val translation: String = "",
+)
+
+/**
+ * Appends translated passages to a note inside an Obsidian vault the user picked with
+ * the system folder picker. The note path and the note body are templates, see
+ * [TranslationDefaults].
+ */
+class ObsidianNoteWriter(
+    private val context: Context,
+    private val appPreferences: AppPreferences,
+) {
+    fun isConfigured(): Boolean = folderURI().isNullOrBlank().not()
+
+    suspend fun append(entry: ObsidianEntry): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val treeURI = folderURI()?.let(Uri::parse)
+                ?: throw TranslationError.NotConfigured
+
+            val notePath = render(appPreferences.translationOptions.obsidianNotePath.get(), entry)
+            val segments = notePath.split('/').filter { it.isNotBlank() }
+            val fileName = segments.lastOrNull()?.let(::withMarkdownExtension)
+                ?: "Capy.md"
+            val folders = segments.dropLast(1)
+
+            var parentID = DocumentsContract.getTreeDocumentId(treeURI)
+
+            folders.forEach { folder ->
+                parentID = ensureDirectory(treeURI, parentID, folder)
+            }
+
+            val documentID = findChild(treeURI, parentID, fileName)
+                ?: DocumentsContract.createDocument(
+                    context.contentResolver,
+                    DocumentsContract.buildDocumentUriUsingTree(treeURI, parentID),
+                    MARKDOWN_MIME_TYPE,
+                    fileName,
+                )?.let(DocumentsContract::getDocumentId)
+                ?: throw TranslationError.InvalidResponse
+
+            val documentURI = DocumentsContract.buildDocumentUriUsingTree(treeURI, documentID)
+            val existing = context.contentResolver.openInputStream(documentURI)?.use {
+                it.readBytes().toString(Charsets.UTF_8)
+            }.orEmpty()
+
+            val note = render(appPreferences.translationOptions.obsidianTemplate.get(), entry)
+            val body = when {
+                existing.isBlank() -> note
+                existing.contains(entry.translation.trim()) && entry.translation.isNotBlank() -> return@runCatching
+                else -> existing.trimEnd() + "\n\n---\n\n" + note
+            }
+
+            context.contentResolver.openOutputStream(documentURI, "wt")?.use { stream ->
+                stream.write(body.toByteArray(Charsets.UTF_8))
+            } ?: throw TranslationError.InvalidResponse
+        }
+    }
+
+    private fun folderURI(): String? = appPreferences.translationOptions.obsidianFolder.get()
+
+    private fun ensureDirectory(treeURI: Uri, parentID: String, name: String): String {
+        findChild(treeURI, parentID, name)?.let { return it }
+
+        return DocumentsContract.createDocument(
+            context.contentResolver,
+            DocumentsContract.buildDocumentUriUsingTree(treeURI, parentID),
+            DocumentsContract.Document.MIME_TYPE_DIR,
+            name,
+        )?.let(DocumentsContract::getDocumentId) ?: throw TranslationError.InvalidResponse
+    }
+
+    private fun findChild(treeURI: Uri, parentID: String, name: String): String? {
+        val childrenURI = DocumentsContract.buildChildDocumentsUriUsingTree(treeURI, parentID)
+
+        context.contentResolver.query(
+            childrenURI,
+            arrayOf(
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            ),
+            null,
+            null,
+            null,
+        )?.use { cursor ->
+            while (cursor.moveToNext()) {
+                if (cursor.getString(1) == name) {
+                    return cursor.getString(0)
+                }
+            }
+        }
+
+        return null
+    }
+
+    private fun withMarkdownExtension(fileName: String): String {
+        return if (fileName.contains('.')) fileName else "$fileName.md"
+    }
+
+    private fun render(template: String, entry: ObsidianEntry): String {
+        return renderNoteTemplate(template, entry)
+    }
+
+    companion object {
+        private const val MARKDOWN_MIME_TYPE = "text/markdown"
+    }
+}
+
+/**
+ * Substitutes the note placeholders. Kept separate from the writer so it can be
+ * exercised without a document tree.
+ */
+internal fun renderNoteTemplate(
+    template: String,
+    entry: ObsidianEntry,
+    date: LocalDate = LocalDate.now(),
+    time: LocalTime = LocalTime.now(),
+): String {
+    return template
+        .replace("{{title}}", entry.title)
+        .replace("{{author}}", entry.author)
+        .replace("{{url}}", entry.url)
+        .replace("{{feed}}", entry.feed)
+        .replace("{{date}}", date.format(DateTimeFormatter.ISO_LOCAL_DATE))
+        .replace("{{time}}", time.format(DateTimeFormatter.ofPattern("HH:mm")))
+        .replace("{{source_text}}", entry.sourceText)
+        .replace("{{translation}}", entry.translation)
+}

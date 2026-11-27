@@ -14,15 +14,32 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.platform.LocalTextToolbar
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.capyreader.app.R
 import com.capyreader.app.common.AudioEnclosure
+import com.capyreader.app.common.asState
+import com.capyreader.app.preferences.AppPreferences
+import com.capyreader.app.translate.LocalArticleTranslation
+import com.capyreader.app.translate.ObsidianEntry
+import com.capyreader.app.translate.ObsidianNoteWriter
+import com.capyreader.app.translate.TranslationResultSheet
+import com.capyreader.app.translate.TranslationSelectionChip
+import com.capyreader.app.translate.TranslationSelectionToolbar
 import com.jocmp.capy.Article
 import com.jocmp.mallet.LinearArticle
+import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 
 private val MAX_READER_WIDTH = 640.dp
 
@@ -39,61 +56,129 @@ fun ArticleReaderContent(
     onPauseAudio: () -> Unit,
     modifier: Modifier = Modifier,
     onElementPositioned: (index: Int, coordinates: LayoutCoordinates) -> Unit = { _, _ -> },
+    appPreferences: AppPreferences = koinInject(),
 ) {
     val readerStyle = LocalReaderStyle.current
     val audioEnclosures = article.enclosures.filter { it.type.startsWith("audio/") }
+    val translation = LocalArticleTranslation.current
+    val platformToolbar = LocalTextToolbar.current
+    val selectionToolbar = remember(platformToolbar) { TranslationSelectionToolbar(platformToolbar) }
+    val obsidianWriter = koinInject<ObsidianNoteWriter>()
+    val isTranslationAvailable by appPreferences.translationOptions.enabled.asState()
+    val scope = rememberCoroutineScope()
+    var selection by remember { mutableStateOf<SelectionTranslation?>(null) }
 
-    SelectionContainer {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier
-                .widthIn(max = MAX_READER_WIDTH)
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 32.dp),
-        ) {
-            ArticleHeader(
-                article = article,
-                onOpenLink = onOpenExternalLink,
-            )
-
-            audioEnclosures.forEach { enclosure ->
-                val isCurrentAudio = currentAudioUrl == enclosure.url.toString()
-
-                AudioEnclosureCard(
-                    article = article,
-                    enclosure = enclosure,
-                    isPlaying = isAudioPlaying && isCurrentAudio,
-                    isBuffering = isAudioBuffering && isCurrentAudio,
-                    onPlay = onSelectAudio,
-                    onPause = onPauseAudio,
-                )
-            }
-
-            if (flattened != null) {
-                ProvideTextStyle(
-                    readerStyle.bodyTextStyle.copy(color = MaterialTheme.colorScheme.onSurface)
+    CompositionLocalProvider(LocalTextToolbar provides selectionToolbar) {
+        SelectionContainer {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier
+                        .widthIn(max = MAX_READER_WIDTH)
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 32.dp),
                 ) {
-                    ArticleBody(
-                        article = flattened,
-                        actions = actions,
-                        onElementPositioned = onElementPositioned,
+                    ArticleHeader(
+                        article = article,
+                        onOpenLink = onOpenExternalLink,
                     )
-                }
 
-                if (flattened.truncated != null) {
-                    TruncationNotice(onOpenLink = onOpenExternalLink)
+                    audioEnclosures.forEach { enclosure ->
+                        val isCurrentAudio = currentAudioUrl == enclosure.url.toString()
+
+                        AudioEnclosureCard(
+                            article = article,
+                            enclosure = enclosure,
+                            isPlaying = isAudioPlaying && isCurrentAudio,
+                            isBuffering = isAudioBuffering && isCurrentAudio,
+                            onPlay = onSelectAudio,
+                            onPause = onPauseAudio,
+                        )
+                    }
+
+                    if (flattened != null) {
+                        ProvideTextStyle(
+                            readerStyle.bodyTextStyle.copy(color = MaterialTheme.colorScheme.onSurface)
+                        ) {
+                            ArticleBody(
+                                article = flattened,
+                                actions = actions,
+                                onElementPositioned = onElementPositioned,
+                            )
+                        }
+
+                        if (flattened.truncated != null) {
+                            TruncationNotice(onOpenLink = onOpenExternalLink)
+                        }
+                    }
+
+                    Spacer(Modifier.height(80.dp))
                 }
             }
-
-            Spacer(Modifier.height(80.dp))
         }
     }
+
+    if (translation != null && isTranslationAvailable) {
+        TranslationSelectionChip(toolbar = selectionToolbar) { text ->
+            selection = SelectionTranslation(source = text, isLoading = true)
+
+            scope.launch {
+                val result = translation.translateNow(text)
+
+                selection = selection?.copy(
+                    translation = result.getOrNull(),
+                    error = result.exceptionOrNull()?.message,
+                    isLoading = false,
+                )
+            }
+        }
+    }
+
+    selection?.let { state ->
+        TranslationResultSheet(
+            source = state.source,
+            translation = state.translation,
+            error = state.error,
+            isLoading = state.isLoading,
+            obsidianMessage = state.obsidianMessageRes?.let { stringResource(it) },
+            onAddToObsidian = {
+                scope.launch {
+                    val messageRes = if (!obsidianWriter.isConfigured()) {
+                        R.string.translation_obsidian_not_configured
+                    } else {
+                        obsidianWriter.append(
+                            ObsidianEntry(
+                                title = article.title,
+                                author = article.author.orEmpty(),
+                                url = article.url?.toString().orEmpty(),
+                                feed = article.feedName,
+                                sourceText = state.source,
+                                translation = state.translation.orEmpty(),
+                            )
+                        ).fold(
+                            onSuccess = { R.string.translation_obsidian_saved },
+                            onFailure = { R.string.translation_obsidian_error },
+                        )
+                    }
+
+                    selection = selection?.copy(obsidianMessageRes = messageRes)
+                }
+            },
+            onDismiss = { selection = null },
+        )
     }
 }
+
+private data class SelectionTranslation(
+    val source: String,
+    val translation: String? = null,
+    val error: String? = null,
+    val isLoading: Boolean = false,
+    val obsidianMessageRes: Int? = null,
+)
 
 @Composable
 private fun TruncationNotice(onOpenLink: () -> Unit) {
