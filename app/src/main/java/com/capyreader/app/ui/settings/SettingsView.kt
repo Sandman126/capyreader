@@ -125,6 +125,7 @@ fun SettingsView(
                             SettingsPanel.Account,
                             SettingsPanel.ArticleList,
                             SettingsPanel.Reader,
+                            SettingsPanel.Translation,
                             SettingsPanel.Display,
                             SettingsPanel.Advanced -> RegistryPanel(
                                 panel = panel,

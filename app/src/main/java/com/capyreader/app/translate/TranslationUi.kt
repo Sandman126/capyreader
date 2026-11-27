@@ -79,7 +79,8 @@ class TranslationSelectionToolbar(private val delegate: TextToolbar) : TextToolb
         delegate.hide()
     }
 
-    override fun status(): TextToolbarStatus = delegate.status()
+    override val status: TextToolbarStatus
+        get() = delegate.status
 
     data class Selection(val rect: Rect, val copy: (() -> Unit)?)
 }

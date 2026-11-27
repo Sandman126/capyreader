@@ -3,6 +3,7 @@ package com.capyreader.app.ui.articles
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +24,7 @@ import org.koin.compose.koinInject
  * Toolbar toggle for translating what is on screen. Shared by the article list and the
  * reader so both surfaces read the same state.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TranslateToggleButton(
     translation: ArticleTranslation,
