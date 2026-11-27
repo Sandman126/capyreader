@@ -54,6 +54,8 @@ class ArticleTranslation(
         if (!enabled) {
             error = null
             pending.clear()
+            // Forget what was queued so switching back on asks for it again.
+            requested.clear()
             flushJob?.cancel()
         }
     }
@@ -95,11 +97,29 @@ class ArticleTranslation(
 
         pending.addAll(fresh)
 
-        flushJob?.cancel()
+        // A fast fling reports far more rows than a request can keep up with. Keep the
+        // newest ones: the older phrases are already off screen, and dropping them (and
+        // their "asked" mark) means coming back to them asks again.
+        while (pending.size > MAX_PENDING_PHRASES) {
+            val oldest = pending.first()
+
+            pending.remove(oldest)
+            requested.remove(oldest)
+        }
+
+        // A single drain job per burst: the debounce only delays the first request, and
+        // anything reported while that request is in flight is sent right after it, so a
+        // fast scroll fills in as it goes instead of waiting for the scroll to stop.
+        if (flushJob?.isActive == true) {
+            return
+        }
+
         flushJob = scope.launch {
             delay(DEBOUNCE_MILLIS)
 
-            flush()
+            while (pending.isNotEmpty()) {
+                flush()
+            }
         }
     }
 
@@ -127,7 +147,10 @@ class ArticleTranslation(
     }
 
     companion object {
-        private const val DEBOUNCE_MILLIS = 250L
+        private const val DEBOUNCE_MILLIS = 120L
+
+        /** Phrases queued ahead of the request that is running; older ones are dropped. */
+        private const val MAX_PENDING_PHRASES = 24
 
         /** Up to about a screen of paragraphs, kept small so a request returns quickly. */
         const val VISIBLE_PARAGRAPH_LIMIT = 12

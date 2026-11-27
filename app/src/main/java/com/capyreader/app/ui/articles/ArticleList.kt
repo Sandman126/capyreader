@@ -91,12 +91,16 @@ fun ArticleList(
                             if (item == null) {
                                 PlaceholderArticleRow(articleOptions.imagePreview)
                             } else {
+                                val nextTitle = articles.itemSnapshotList.getOrNull(index + 1)?.title
+
                                 // A row is only composed once it is on screen, so asking from
                                 // the row keeps the work on what the reader can see and, unlike
                                 // watching the list layout, it also fires when the list is
-                                // refilled by a feed switch at the same scroll position.
-                                LaunchedEffect(item.id, translation.enabled) {
-                                    translation.reportVisible(listOf(item.title))
+                                // refilled by a feed switch at the same scroll position. The row
+                                // after this one comes along so a scroll lands on a translated
+                                // title instead of a blank one.
+                                LaunchedEffect(item.id, translation.enabled, nextTitle) {
+                                    translation.reportVisible(listOfNotNull(item.title, nextTitle))
                                 }
 
                                 ArticleRow(

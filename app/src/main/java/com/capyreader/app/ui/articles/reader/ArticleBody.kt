@@ -51,7 +51,9 @@ fun ArticleBody(
             val coordinates = laidOut[index] ?: return@forEachIndexed
 
             if (coordinates.isOnScreen(windowHeight)) {
-                translation.reportVisible(listOf(text))
+                translation.reportVisible(
+                    listOfNotNull(text, article.elements.getOrNull(index + 1)?.translatableText())
+                )
             }
         }
     }
@@ -62,6 +64,9 @@ fun ArticleBody(
     ) {
         article.elements.forEachIndexed { index, element ->
             val sourceText = element.translatableText()
+            // Translate one paragraph past the screen too, so a scroll lands on text that
+            // is already translated rather than on a blank slot.
+            val nextText = article.elements.getOrNull(index + 1)?.translatableText()
 
             Column(modifier = Modifier.fillMaxWidth()) {
                 Box(
@@ -72,10 +77,8 @@ fun ArticleBody(
 
                             laidOut[index] = coordinates
 
-                            val isVisible = coordinates.isOnScreen(windowHeight)
-
-                            if (translation != null && sourceText != null && isVisible) {
-                                translation.reportVisible(listOf(sourceText))
+                            if (translation != null && coordinates.isOnScreen(windowHeight)) {
+                                translation.reportVisible(listOfNotNull(sourceText, nextText))
                             }
                         }
                 ) {
