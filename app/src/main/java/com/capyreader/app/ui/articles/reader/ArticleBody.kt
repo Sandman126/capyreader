@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -35,6 +37,24 @@ fun ArticleBody(
 ) {
     val translation = LocalArticleTranslation.current
     val windowHeight = LocalWindowInfo.current.containerSize.height
+    val laidOut = remember { mutableMapOf<Int, LayoutCoordinates>() }
+
+    // Toggling translation on does not move anything, so the layout callback may not run
+    // again; report what was already measured so the first screen fills in immediately.
+    LaunchedEffect(translation?.enabled, windowHeight) {
+        if (translation?.enabled != true) {
+            return@LaunchedEffect
+        }
+
+        article.elements.forEachIndexed { index, element ->
+            val text = element.translatableText() ?: return@forEachIndexed
+            val coordinates = laidOut[index] ?: return@forEachIndexed
+
+            if (coordinates.isOnScreen(windowHeight)) {
+                translation.reportVisible(listOf(text))
+            }
+        }
+    }
 
     Column(
         verticalArrangement = Arrangement.spacedBy(paragraphSpacing()),
@@ -49,6 +69,8 @@ fun ArticleBody(
                         .fillMaxWidth()
                         .onGloballyPositioned { coordinates ->
                             onElementPositioned(index, coordinates)
+
+                            laidOut[index] = coordinates
 
                             val isVisible = coordinates.isOnScreen(windowHeight)
 

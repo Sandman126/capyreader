@@ -40,11 +40,11 @@ class ArticleTranslation(
     private var flushJob: Job? = null
 
     fun toggle() {
-        setEnabled(!enabled)
+        updateEnabled(!enabled)
     }
 
     /** Also used to switch translation off when the master setting is turned off. */
-    fun setEnabled(value: Boolean) {
+    fun updateEnabled(value: Boolean) {
         if (enabled == value) {
             return
         }

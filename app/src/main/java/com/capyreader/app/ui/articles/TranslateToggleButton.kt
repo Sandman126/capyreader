@@ -36,7 +36,7 @@ fun TranslateToggleButton(
 
     LaunchedEffect(isTranslationAvailable) {
         if (!isTranslationAvailable) {
-            translation.setEnabled(false)
+            translation.updateEnabled(false)
         }
     }
 
