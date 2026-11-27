@@ -37,6 +37,9 @@ class GesturesSettingsViewModel(
     var enablePageTurnKeys by mutableStateOf(readerOptions.enablePageTurnKeys.get())
         private set
 
+    var enableListPageTurnKeys by mutableStateOf(listOptions.enablePageTurnKeys.get())
+        private set
+
     var keepScreenOn by mutableStateOf(readerOptions.keepScreenOn.get())
         private set
 
@@ -105,6 +108,12 @@ class GesturesSettingsViewModel(
         enablePageTurnKeys = enabled
 
         readerOptions.enablePageTurnKeys.set(enabled)
+    }
+
+    fun updateListPageTurnKeys(enabled: Boolean) {
+        enableListPageTurnKeys = enabled
+
+        listOptions.enablePageTurnKeys.set(enabled)
     }
 
     fun updateKeepScreenOn(enabled: Boolean) {

@@ -64,6 +64,12 @@ fun ArticleList(
     var listHeight by remember { mutableStateOf(0.dp) }
 
     Box(Modifier.fillMaxSize()) {
+        ListPageTurnKeys(
+            listState = listState,
+            viewportHeight = listHeight,
+            active = selectedArticleKey == null,
+        )
+
         key(listState) {
             ArticleListScrollbar(listState = listState) {
                 LazyColumn(

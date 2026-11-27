@@ -56,6 +56,18 @@ fun PageTurnKeysRow(viewModel: GesturesSettingsViewModel = koinViewModel()) {
 }
 
 @Composable
+fun ListPageTurnKeysRow(viewModel: GesturesSettingsViewModel = koinViewModel()) {
+    RowItem {
+        TextSwitch(
+            onCheckedChange = viewModel::updateListPageTurnKeys,
+            checked = viewModel.enableListPageTurnKeys,
+            title = stringResource(R.string.settings_e_ink_list_page_turn_keys_title),
+            subtitle = stringResource(R.string.settings_e_ink_list_page_turn_keys_subtitle)
+        )
+    }
+}
+
+@Composable
 fun KeepScreenOnRow(viewModel: GesturesSettingsViewModel = koinViewModel()) {
     RowItem {
         TextSwitch(

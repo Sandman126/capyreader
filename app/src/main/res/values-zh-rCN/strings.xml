@@ -365,6 +365,8 @@
     <string name="reader_tap_zone_next">向下滚动</string>
     <string name="settings_e_ink_page_turn_keys_title">翻页按钮</string>
     <string name="settings_e_ink_page_turn_keys_subtitle">音量键、翻页键和上/下翻键翻动文章页面</string>
+    <string name="settings_e_ink_list_page_turn_keys_title">文章列表翻页按键</string>
+    <string name="settings_e_ink_list_page_turn_keys_subtitle">音量键、翻页键和上/下翻键翻动文章列表</string>
     <string name="settings_section_storage">存储</string>
     <string name="settings_search_placeholder">搜索设置</string>
     <string name="settings_search_no_results">无结果</string>

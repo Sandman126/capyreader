@@ -5,6 +5,8 @@ import com.jocmp.capy.ArticleStatus
 import com.jocmp.capy.articles.SortOrder
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,5 +71,15 @@ class AppPreferencesTest {
             SortOrder.NEWEST_FIRST,
             appPreferences.articleListOptions.getSortOrder(ArticleStatus.STARRED).get()
         )
+    }
+
+    @Test
+    fun `page turn keys in the article list are off by default and independent of the reader`() {
+        assertFalse(appPreferences.articleListOptions.enablePageTurnKeys.get())
+
+        appPreferences.articleListOptions.enablePageTurnKeys.set(true)
+
+        assertTrue(appPreferences.articleListOptions.enablePageTurnKeys.get())
+        assertFalse(appPreferences.readerOptions.enablePageTurnKeys.get())
     }
 }

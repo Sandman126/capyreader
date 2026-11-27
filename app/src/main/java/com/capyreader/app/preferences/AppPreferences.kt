@@ -227,5 +227,7 @@ class AppPreferences(context: Context) {
         val markReadOnScroll: Preference<Boolean>
             get() = preferenceStore.getBoolean("article_list_mark_read_on_scroll", false)
 
+        val enablePageTurnKeys: Preference<Boolean>
+            get() = preferenceStore.getBoolean("article_list_enable_page_turn_keys", false)
     }
 }

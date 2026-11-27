@@ -358,6 +358,8 @@
     <string name="article_list_sort_newest">最新</string>
     <string name="reader_video_exit_fullscreen">退出全螢幕</string>
     <string name="settings_section_e_ink">E Ink</string>
+    <string name="settings_e_ink_list_page_turn_keys_title">文章列表翻頁按鍵</string>
+    <string name="settings_e_ink_list_page_turn_keys_subtitle">音量鍵、翻頁鍵和上/下翻鍵翻動文章列表</string>
     <string name="settings_reduce_motion_title">減少動畫</string>
     <string name="settings_search_placeholder">搜尋設定</string>
     <string name="settings_search_no_results">無結果</string>

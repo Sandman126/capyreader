@@ -1,5 +1,6 @@
 package com.capyreader.app.ui.settings.registry
 
+import com.capyreader.app.R
 import com.capyreader.app.ui.settings.panels.SettingsPanel
 import com.jocmp.capy.accounts.Source
 import org.junit.After
@@ -106,6 +107,15 @@ class SettingsRegistryTest {
         val settings = SettingsRegistry.search("filters", feedbin, resolve).map { it.setting }
 
         assertFalse(settings.contains(Setting.FILTERS))
+    }
+
+    @Test
+    fun `lists the article list page turn keys with the other e ink rows`() {
+        val eInk = SettingsRegistry.sections(SettingsPanel.Display, local)
+            .first { it.title == R.string.settings_section_e_ink }
+
+        assertTrue(eInk.settings.contains(Setting.PAGE_TURN_KEYS))
+        assertTrue(eInk.settings.contains(Setting.LIST_PAGE_TURN_KEYS))
     }
 
     private fun accountSettings(environment: SettingsEnvironment) =

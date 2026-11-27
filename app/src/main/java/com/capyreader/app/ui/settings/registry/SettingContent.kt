@@ -20,6 +20,7 @@ import com.capyreader.app.ui.settings.panels.ImagePreviewRow
 import com.capyreader.app.ui.settings.panels.InAppBrowserRow
 import com.capyreader.app.ui.settings.panels.KeepScreenOnRow
 import com.capyreader.app.ui.settings.panels.LastRefreshedRow
+import com.capyreader.app.ui.settings.panels.ListPageTurnKeysRow
 import com.capyreader.app.ui.settings.panels.ListSwipeEndRow
 import com.capyreader.app.ui.settings.panels.ListSwipeStartRow
 import com.capyreader.app.ui.settings.panels.ListSwipeUpRow
@@ -102,6 +103,7 @@ fun SettingContent(
         Setting.TAP_TO_PAGE -> TapToPageRow()
         Setting.E_INK_SCROLLBAR -> EInkScrollbarRow()
         Setting.PAGE_TURN_KEYS -> PageTurnKeysRow()
+        Setting.LIST_PAGE_TURN_KEYS -> ListPageTurnKeysRow()
         Setting.KEEP_SCREEN_ON -> KeepScreenOnRow()
         Setting.AUTO_DELETE -> AutoDeleteRow()
         Setting.CLEAR_ARTICLES -> ClearArticlesRow()
