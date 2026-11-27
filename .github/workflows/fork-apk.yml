@@ -24,13 +24,13 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
       - name: Unit tests
-        continue-on-error: true
         run: ./gradlew :app:testFreeDebugUnitTest :capy:test --build-cache
       - name: Test report
         if: always()
         uses: test-summary/action@v2
         with:
           paths: '**/build/test-results/**/TEST-*.xml'
+          show: 'fail'
       - name: Build free debug APK
         run: ./gradlew :app:assembleFreeDebug --build-cache
       - name: Upload debug APK

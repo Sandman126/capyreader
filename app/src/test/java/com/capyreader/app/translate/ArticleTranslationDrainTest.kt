@@ -22,7 +22,7 @@ class ArticleTranslationDrainTest {
 
     @Test
     fun translatesWhileTheScrollKeepsReporting() = runTest {
-        coEvery { service.translate(any()) } answers {
+        coEvery { service.translate(any<List<String>>()) } answers {
             Result.success(firstArg<List<String>>().associateWith { "译:$it" })
         }
         val translation = ArticleTranslation(service, scope = backgroundScope)
@@ -46,7 +46,7 @@ class ArticleTranslationDrainTest {
 
     @Test
     fun asksAgainAfterBeingSwitchedOffAndOn() = runTest {
-        coEvery { service.translate(any()) } answers {
+        coEvery { service.translate(any<List<String>>()) } answers {
             Result.success(firstArg<List<String>>().associateWith { "译:$it" })
         }
         val translation = ArticleTranslation(service, scope = backgroundScope)
@@ -68,7 +68,7 @@ class ArticleTranslationDrainTest {
     @Test
     fun asksAgainWhenThePhraseShowsUpAfterAFailure() = runTest {
         var fails = true
-        coEvery { service.translate(any()) } answers {
+        coEvery { service.translate(any<List<String>>()) } answers {
             if (fails) {
                 Result.failure(IllegalStateException("boom"))
             } else {
@@ -88,7 +88,7 @@ class ArticleTranslationDrainTest {
         translation.reportVisible(listOf("one"))
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { service.translate(any()) }
+        coVerify(exactly = 1) { service.translate(any<List<String>>()) }
 
         // Scrolling back to it later asks again.
         clock = 6_000L
@@ -101,7 +101,7 @@ class ArticleTranslationDrainTest {
 
     @Test
     fun skipsPhrasesItAlreadyHas() = runTest {
-        coEvery { service.translate(any()) } answers {
+        coEvery { service.translate(any<List<String>>()) } answers {
             Result.success(firstArg<List<String>>().associateWith { "译:$it" })
         }
         val translation = ArticleTranslation(service, scope = backgroundScope)
@@ -120,7 +120,7 @@ class ArticleTranslationDrainTest {
     /** A fling throws rows past; their titles must not spend a request. */
     @Test
     fun dropsQueuedPhrasesAndAsksAgainWhenTheyShowUpLater() = runTest {
-        coEvery { service.translate(any()) } answers {
+        coEvery { service.translate(any<List<String>>()) } answers {
             Result.success(firstArg<List<String>>().associateWith { "译:$it" })
         }
         val translation = ArticleTranslation(service, scope = backgroundScope)
@@ -130,7 +130,7 @@ class ArticleTranslationDrainTest {
         translation.discardQueued()
         advanceUntilIdle()
 
-        coVerify(exactly = 0) { service.translate(any()) }
+        coVerify(exactly = 0) { service.translate(any<List<String>>()) }
         assertNull(translation.translation("flown-past"))
 
         // The row came back on screen once the list stopped.
