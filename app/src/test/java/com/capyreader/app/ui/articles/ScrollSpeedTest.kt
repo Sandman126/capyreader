@@ -12,13 +12,13 @@ class ScrollSpeedTest {
     @Test
     fun countsAPartlyShownRowAsAFraction() {
         assertEquals(4.0, scrollPosition(firstIndex = 4, firstOffset = 0, firstSize = 200).toDouble(), 0.01)
-        assertEquals(4.5, scrollPosition(firstIndex = 5, firstOffset = -100, firstSize = 200).toDouble(), 0.01)
+        assertEquals(5.5, scrollPosition(firstIndex = 5, firstOffset = -100, firstSize = 200).toDouble(), 0.01)
     }
 
     @Test
     fun dividesTheDistanceByTheElapsedTime() {
         assertEquals(8.0, scrollRowsPerSecond(previous = 2f, current = 10f, elapsedMillis = 1_000).toDouble(), 0.01)
-        assertEquals(8.0, scrollRowsPerSecond(previous = 10f, current = 2f, elapsedMillis = 500).toDouble(), 0.01)
+        assertEquals(16.0, scrollRowsPerSecond(previous = 10f, current = 2f, elapsedMillis = 500).toDouble(), 0.01)
     }
 
     @Test

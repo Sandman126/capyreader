@@ -31,6 +31,13 @@ jobs:
         with:
           paths: '**/build/test-results/**/TEST-*.xml'
           show: 'fail'
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: capyreader-test-results
+          path: '**/build/test-results/**/*.xml'
+          if-no-files-found: warn
       - name: Build free debug APK
         run: ./gradlew :app:assembleFreeDebug --build-cache
       - name: Upload debug APK
