@@ -32,9 +32,17 @@ jobs:
           paths: '**/build/test-results/**/TEST-*.xml'
       - name: Build free debug APK
         run: ./gradlew :app:assembleFreeDebug --build-cache
-      - name: Upload APK
+      - name: Upload debug APK
         uses: actions/upload-artifact@v5
         with:
           name: capyreader-free-debug-apk
           path: app/build/outputs/apk/free/debug/*.apk
+          if-no-files-found: error
+      - name: Build free nightly APK
+        run: ./gradlew :app:assembleFreeNightly --build-cache
+      - name: Upload nightly APK
+        uses: actions/upload-artifact@v5
+        with:
+          name: capyreader-free-nightly-apk
+          path: app/build/outputs/apk/free/nightly/*.apk
           if-no-files-found: error

@@ -98,6 +98,9 @@ android {
             applicationIdSuffix = ".nightly"
             // https://developer.android.com/build/build-variants#resolve_matching_errors
             matchingFallbacks += "release"
+            if (!rootProject.file("release.keystore").exists()) {
+                signingConfig = signingConfigs.getByName("debug")
+            }
         }
     }
     compileOptions {
