@@ -23,7 +23,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -67,15 +66,6 @@ fun ArticleList(
     val localDensity = LocalDensity.current
     var listHeight by remember { mutableStateOf(0.dp) }
 
-    LaunchedEffect(listState, translation.enabled) {
-        if (!translation.enabled) return@LaunchedEffect
-
-        snapshotFlow {
-            listState.layoutInfo.visibleItemsInfo
-                .mapNotNull { item -> articles.itemSnapshotList.getOrNull(item.index)?.title }
-        }.collect { titles -> translation.reportVisible(titles) }
-    }
-
     Box(Modifier.fillMaxSize()) {
         ListPageTurnKeys(
             listState = listState,
@@ -101,6 +91,14 @@ fun ArticleList(
                             if (item == null) {
                                 PlaceholderArticleRow(articleOptions.imagePreview)
                             } else {
+                                // A row is only composed once it is on screen, so asking from
+                                // the row keeps the work on what the reader can see and, unlike
+                                // watching the list layout, it also fires when the list is
+                                // refilled by a feed switch at the same scroll position.
+                                LaunchedEffect(item.id, translation.enabled) {
+                                    translation.reportVisible(listOf(item.title))
+                                }
+
                                 ArticleRow(
                                     article = item,
                                     index = index,

@@ -1,4 +1,4 @@
-package com.capyreader.app.ui.articles.reader
+﻿package com.capyreader.app.ui.articles.reader
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -17,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.capyreader.app.R
+import com.capyreader.app.translate.LocalArticleTranslation
 import com.capyreader.app.ui.LocalTimeFormats
 import com.capyreader.app.ui.articles.detail.byline
 import com.capyreader.app.ui.articles.displayFeedName
@@ -62,6 +64,7 @@ fun ArticleHeader(
                     .padding(bottom = 8.dp),
             )
         }
+        TitleTranslation(title = title, translate = !showPlaceholderTitle)
         Text(
             text = article.byline(context = context, formats = formats),
             style = bylineTextStyle,
@@ -75,4 +78,29 @@ fun ArticleHeader(
             )
         }
     }
+}
+
+/** The translated headline, shown right below the original one while translating. */
+@Composable
+private fun TitleTranslation(title: String, translate: Boolean) {
+    val translation = LocalArticleTranslation.current
+
+    if (translation == null || !translate) {
+        return
+    }
+
+    LaunchedEffect(title, translation.enabled) {
+        translation.reportVisible(listOf(title))
+    }
+
+    val translated = translation.translation(title) ?: return
+    val readerStyle = LocalReaderStyle.current
+
+    Text(
+        text = translated,
+        style = readerStyle.bodyTextStyle.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp),
+    )
 }

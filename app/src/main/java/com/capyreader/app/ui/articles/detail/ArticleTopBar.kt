@@ -107,8 +107,6 @@ fun ArticleTopBar(
                     },
                     title = {},
                     actions = {
-                        TranslateToggleButton(translation = translation)
-
                         if (canSaveExternally) {
                             val articleActions = LocalArticleActions.current
                             val snackbar = LocalSnackbarHost.current
@@ -179,6 +177,7 @@ fun ArticleTopBar(
                                 )
                             }
                         }
+                        TranslateToggleButton(translation = translation)
                     },
                     windowInsets = WindowInsets(0.dp),
                     colors = TopAppBarDefaults.topAppBarColors(

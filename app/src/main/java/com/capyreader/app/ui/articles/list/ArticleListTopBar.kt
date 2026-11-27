@@ -66,8 +66,6 @@ fun ArticleListTopBar(
             }
         },
         actions = {
-            TranslateToggleButton(translation = koinInject())
-
             FilterActionMenu(
                 filter = filter,
                 currentFeed = currentFeed,
@@ -76,6 +74,8 @@ fun ArticleListTopBar(
                 hideSearchIcon = false,
                 source = source,
             )
+
+            TranslateToggleButton(translation = koinInject())
         }
     )
 }
