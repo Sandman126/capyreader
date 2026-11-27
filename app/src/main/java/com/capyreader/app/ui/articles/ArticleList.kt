@@ -23,6 +23,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -65,6 +66,22 @@ fun ArticleList(
     val currentTime = rememberCurrentTime()
     val localDensity = LocalDensity.current
     var listHeight by remember { mutableStateOf(0.dp) }
+
+    // Re-check the screen on every scroll: a phrase whose request failed, or that was
+    // dropped because the queue was full, is asked for again instead of being treated as
+    // done because it once scrolled by.
+    LaunchedEffect(listState, translation.enabled) {
+        if (!translation.enabled) return@LaunchedEffect
+
+        snapshotFlow {
+            listState.layoutInfo.visibleItemsInfo.map { it.index to it.offset }
+        }.collect {
+            translation.reportVisible(
+                listState.layoutInfo.visibleItemsInfo
+                    .mapNotNull { item -> articles.itemSnapshotList.getOrNull(item.index)?.title }
+            )
+        }
+    }
 
     Box(Modifier.fillMaxSize()) {
         ListPageTurnKeys(

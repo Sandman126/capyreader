@@ -12,6 +12,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * App-wide translation toggle plus the translations gathered for what is on screen.
@@ -24,6 +25,7 @@ import kotlinx.coroutines.launch
 class ArticleTranslation(
     private val service: TranslationService,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+    private val now: () -> Long = System::currentTimeMillis,
 ) {
     var enabled by mutableStateOf(false)
         private set
@@ -35,7 +37,13 @@ class ArticleTranslation(
         get() = service.isConfigured
 
     private val translations: SnapshotStateMap<String, String> = mutableStateMapOf()
+
+    /** Phrases queued or in flight right now; cleared once their request comes back. */
     private val requested = mutableSetOf<String>()
+
+    /** Phrases that failed, with the time before which they must not be asked again. */
+    private val retryAt = mutableMapOf<String, Long>()
+
     private val pending = linkedSetOf<String>()
     private var flushJob: Job? = null
 
@@ -54,8 +62,8 @@ class ArticleTranslation(
         if (!enabled) {
             error = null
             pending.clear()
-            // Forget what was queued so switching back on asks for it again.
             requested.clear()
+            retryAt.clear()
             flushJob?.cancel()
         }
     }
@@ -84,11 +92,17 @@ class ArticleTranslation(
             return
         }
 
+        val at = now()
+
         val fresh = texts
             .asSequence()
             .map { it.trim() }
             .filter { it.isNotEmpty() }
-            .filter { !translations.containsKey(it) && requested.add(it) }
+            .filter { !translations.containsKey(it) }
+            // A phrase that failed is asked again the next time it shows up, once its
+            // cooldown has passed.
+            .filter { at >= (retryAt[it] ?: 0L) }
+            .filter { requested.add(it) }
             .toList()
 
         if (fresh.isEmpty()) {
@@ -137,17 +151,44 @@ class ArticleTranslation(
             return
         }
 
-        service.translate(batch).fold(
-            onSuccess = { translated -> translations.putAll(translated); error = null },
+        val at = now()
+
+        // A request that never comes back would leave its phrases marked as asked for
+        // good, so give it a ceiling and treat the timeout as a failure.
+        val result = withTimeoutOrNull(REQUEST_TIMEOUT_MILLIS) { service.translate(batch) }
+            ?: Result.failure(TranslationError.InvalidResponse)
+
+        result.fold(
+            onSuccess = { translated ->
+                translations.putAll(translated)
+                error = null
+
+                batch.forEach {
+                    requested.remove(it)
+                    retryAt.remove(it)
+                }
+            },
             onFailure = { failure ->
                 error = failure.message
-                batch.forEach(requested::remove)
+
+                // Whatever ended up untranslated is asked again the next time it is
+                // reported, so scrolling back fills it in.
+                batch.forEach {
+                    requested.remove(it)
+                    retryAt[it] = at + RETRY_COOLDOWN_MILLIS
+                }
             },
         )
     }
 
     companion object {
         private const val DEBOUNCE_MILLIS = 120L
+
+        /** How long a phrase that failed waits before it is asked for again. */
+        private const val RETRY_COOLDOWN_MILLIS = 5_000L
+
+        /** Ceiling for one request, so a hang cannot hide the phrases it carried. */
+        private const val REQUEST_TIMEOUT_MILLIS = 90_000L
 
         /** Phrases queued ahead of the request that is running; older ones are dropped. */
         private const val MAX_PENDING_PHRASES = 24

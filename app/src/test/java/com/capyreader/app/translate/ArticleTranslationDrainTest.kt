@@ -1,6 +1,7 @@
 package com.capyreader.app.translate
 
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
@@ -58,6 +59,40 @@ class ArticleTranslationDrainTest {
         assertNull(translation.translation("one"))
 
         translation.updateEnabled(true)
+        translation.reportVisible(listOf("one"))
+        advanceUntilIdle()
+
+        assertEquals("译:one", translation.translation("one"))
+    }
+
+    @Test
+    fun asksAgainWhenThePhraseShowsUpAfterAFailure() = runTest {
+        var fails = true
+        coEvery { service.translate(any()) } answers {
+            if (fails) {
+                Result.failure(IllegalStateException("boom"))
+            } else {
+                Result.success(firstArg<List<String>>().associateWith { "译:$it" })
+            }
+        }
+        var clock = 0L
+        val translation = ArticleTranslation(service, scope = backgroundScope, now = { clock })
+
+        translation.updateEnabled(true)
+        translation.reportVisible(listOf("one"))
+        advanceUntilIdle()
+
+        assertNull(translation.translation("one"))
+
+        // Cooldown: showing up again right away must not hammer the endpoint.
+        translation.reportVisible(listOf("one"))
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { service.translate(any()) }
+
+        // Scrolling back to it later asks again.
+        clock = 6_000L
+        fails = false
         translation.reportVisible(listOf("one"))
         advanceUntilIdle()
 
