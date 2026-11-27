@@ -19,7 +19,7 @@ title: "{{title}}"
 author: "{{author}}"
 source: "{{url}}"
 feed: "{{feed}}"
-created: {{date}}
+created: {{date}} {{time}}
 tags:
   - translation
 ---

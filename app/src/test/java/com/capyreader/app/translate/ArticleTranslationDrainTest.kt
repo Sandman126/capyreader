@@ -3,7 +3,10 @@ package com.capyreader.app.translate
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -20,12 +23,23 @@ import org.junit.Test
 class ArticleTranslationDrainTest {
     private val service = mockk<TranslationService>()
 
-    @Test
-    fun translatesWhileTheScrollKeepsReporting() = runTest {
+    private fun TestScope.newTranslation(now: () -> Long = System::currentTimeMillis) =
+        ArticleTranslation(
+            service = service,
+            scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
+            now = now,
+        )
+
+    private fun answersWithTranslations() {
         coEvery { service.translate(any<List<String>>()) } answers {
             Result.success(firstArg<List<String>>().associateWith { "译:$it" })
         }
-        val translation = ArticleTranslation(service, scope = backgroundScope)
+    }
+
+    @Test
+    fun translatesWhileTheScrollKeepsReporting() = runTest {
+        answersWithTranslations()
+        val translation = newTranslation()
         translation.updateEnabled(true)
 
         translation.reportVisible(listOf("one"))
@@ -38,6 +52,7 @@ class ArticleTranslationDrainTest {
 
         advanceUntilIdle()
 
+        assertEquals(translation.error, null)
         assertEquals("译:one", translation.translation("one"))
         assertEquals("译:two", translation.translation("two"))
         assertEquals("译:three", translation.translation("three"))
@@ -46,10 +61,8 @@ class ArticleTranslationDrainTest {
 
     @Test
     fun asksAgainAfterBeingSwitchedOffAndOn() = runTest {
-        coEvery { service.translate(any<List<String>>()) } answers {
-            Result.success(firstArg<List<String>>().associateWith { "译:$it" })
-        }
-        val translation = ArticleTranslation(service, scope = backgroundScope)
+        answersWithTranslations()
+        val translation = newTranslation()
 
         translation.updateEnabled(true)
         translation.reportVisible(listOf("one"))
@@ -76,7 +89,7 @@ class ArticleTranslationDrainTest {
             }
         }
         var clock = 0L
-        val translation = ArticleTranslation(service, scope = backgroundScope, now = { clock })
+        val translation = newTranslation(now = { clock })
 
         translation.updateEnabled(true)
         translation.reportVisible(listOf("one"))
@@ -101,10 +114,8 @@ class ArticleTranslationDrainTest {
 
     @Test
     fun skipsPhrasesItAlreadyHas() = runTest {
-        coEvery { service.translate(any<List<String>>()) } answers {
-            Result.success(firstArg<List<String>>().associateWith { "译:$it" })
-        }
-        val translation = ArticleTranslation(service, scope = backgroundScope)
+        answersWithTranslations()
+        val translation = newTranslation()
         translation.updateEnabled(true)
 
         translation.reportVisible(listOf("one", "two"))
@@ -120,10 +131,8 @@ class ArticleTranslationDrainTest {
     /** A fling throws rows past; their titles must not spend a request. */
     @Test
     fun dropsQueuedPhrasesAndAsksAgainWhenTheyShowUpLater() = runTest {
-        coEvery { service.translate(any<List<String>>()) } answers {
-            Result.success(firstArg<List<String>>().associateWith { "译:$it" })
-        }
-        val translation = ArticleTranslation(service, scope = backgroundScope)
+        answersWithTranslations()
+        val translation = newTranslation()
         translation.updateEnabled(true)
 
         translation.reportVisible(listOf("flown-past"))
