@@ -33,6 +33,10 @@ class ArticleTranslation(
     var error by mutableStateOf<String?>(null)
         private set
 
+    /** True while a translation request is on its way, so the reader can show a spinner. */
+    var isTranslating by mutableStateOf(false)
+        private set
+
     val isConfigured: Boolean
         get() = service.isConfigured
 
@@ -131,8 +135,14 @@ class ArticleTranslation(
         flushJob = scope.launch {
             delay(DEBOUNCE_MILLIS)
 
-            while (pending.isNotEmpty()) {
-                flush()
+            isTranslating = true
+
+            try {
+                while (pending.isNotEmpty()) {
+                    flush()
+                }
+            } finally {
+                isTranslating = false
             }
         }
     }

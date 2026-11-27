@@ -2,6 +2,7 @@ package com.capyreader.app.translate
 
 import android.content.ClipData
 import android.content.Context
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,7 +35,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
@@ -51,6 +54,46 @@ import kotlinx.coroutines.launch
 
 /** The translation state for the reader currently on screen, when there is one. */
 val LocalArticleTranslation = staticCompositionLocalOf<ArticleTranslation?> { null }
+
+/**
+ * A thin dashed rule between a paragraph and its translation, so the two read as related
+ * but distinct blocks.
+ */
+@Composable
+fun TranslationDivider(modifier: Modifier = Modifier) {
+    val color = MaterialTheme.colorScheme.outlineVariant
+
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp, bottom = 6.dp)
+            .height(1.dp)
+    ) {
+        drawLine(
+            color = color,
+            start = Offset(0f, size.height / 2),
+            end = Offset(size.width, size.height / 2),
+            strokeWidth = size.height,
+            pathEffect = PathEffect.dashPathEffect(
+                intervals = floatArrayOf(6.dp.toPx(), 4.dp.toPx()),
+            ),
+        )
+    }
+}
+
+/** A small spinner while a translation request is on its way. */
+@Composable
+fun TranslationProgress(translation: ArticleTranslation, modifier: Modifier = Modifier) {
+    if (!translation.enabled || !translation.isTranslating) {
+        return
+    }
+
+    CircularProgressIndicator(
+        modifier = modifier.size(18.dp),
+        strokeWidth = 2.dp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
 
 /**
  * Wraps the platform selection toolbar so a translate action can sit next to the usual

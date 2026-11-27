@@ -34,6 +34,7 @@ import com.capyreader.app.translate.LocalArticleTranslation
 import com.capyreader.app.translate.ObsidianEntry
 import com.capyreader.app.translate.ObsidianNoteWriter
 import com.capyreader.app.translate.TranslationResultSheet
+import com.capyreader.app.translate.TranslationProgress
 import com.capyreader.app.translate.TranslationSelectionChip
 import com.capyreader.app.translate.TranslationSelectionToolbar
 import com.jocmp.capy.Article
@@ -112,6 +113,17 @@ fun ArticleReaderContent(
 
                         if (flattened.truncated != null) {
                             TruncationNotice(onOpenLink = onOpenExternalLink)
+                        }
+
+                        // The end of the text is where the reader notices that the rest is
+                        // still being translated, so the spinner belongs under the last line.
+                        if (translation != null) {
+                            TranslationProgress(
+                                translation = translation,
+                                modifier = Modifier
+                                    .align(Alignment.CenterHorizontally)
+                                    .padding(top = 8.dp),
+                            )
                         }
                     }
 

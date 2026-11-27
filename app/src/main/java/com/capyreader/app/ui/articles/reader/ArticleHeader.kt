@@ -1,4 +1,4 @@
-﻿package com.capyreader.app.ui.articles.reader
+package com.capyreader.app.ui.articles.reader
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.capyreader.app.R
 import com.capyreader.app.translate.LocalArticleTranslation
+import com.capyreader.app.translate.TranslationDivider
 import com.capyreader.app.ui.LocalTimeFormats
 import com.capyreader.app.ui.articles.detail.byline
 import com.capyreader.app.ui.articles.displayFeedName
@@ -96,11 +97,15 @@ private fun TitleTranslation(title: String, translate: Boolean) {
     val translated = translation.translation(title) ?: return
     val readerStyle = LocalReaderStyle.current
 
-    Text(
-        text = translated,
-        style = readerStyle.bodyTextStyle.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 8.dp),
-    )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        TranslationDivider(modifier = Modifier.padding(bottom = 6.dp))
+
+        Text(
+            text = translated,
+            style = readerStyle.bodyTextStyle.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp),
+        )
+    }
 }

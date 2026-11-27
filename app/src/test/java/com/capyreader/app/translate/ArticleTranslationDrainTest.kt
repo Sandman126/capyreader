@@ -5,13 +5,16 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -126,6 +129,31 @@ class ArticleTranslationDrainTest {
         assertEquals("译:one", translation.translation("one"))
         assertEquals("译:two", translation.translation("two"))
         assertEquals("译:three", translation.translation("three"))
+    }
+
+    /** The reader shows a spinner while a request is on its way, and only then. */
+    @Test
+    fun marksWhenARequestIsOnItsWay() = runTest {
+        coEvery { service.translate(any<List<String>>()) } coAnswers {
+            delay(50)
+            Result.success(firstArg<List<String>>().associateWith { "译:$it" })
+        }
+        val translation = newTranslation()
+        translation.updateEnabled(true)
+
+        translation.reportVisible(listOf("one"))
+        advanceTimeBy(40)
+
+        assertFalse(translation.isTranslating)
+
+        advanceTimeBy(120)
+
+        assertTrue(translation.isTranslating)
+
+        advanceUntilIdle()
+
+        assertFalse(translation.isTranslating)
+        assertEquals("译:one", translation.translation("one"))
     }
 
     /** A fling throws rows past; their titles must not spend a request. */

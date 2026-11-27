@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +16,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import com.capyreader.app.translate.LocalArticleTranslation
+import com.capyreader.app.translate.TranslationDivider
 import com.jocmp.mallet.LinearArticle
 import com.jocmp.mallet.LinearElement
 import com.jocmp.mallet.LinearText
@@ -101,7 +101,8 @@ fun ArticleBody(
 
 /**
  * The translation of a paragraph, rendered directly beneath the original so the two
- * stay together while reading.
+ * stay together while reading, with a dashed rule marking where one ends and the other
+ * begins.
  */
 @Composable
 private fun ParagraphTranslation(text: String?) {
@@ -109,15 +110,17 @@ private fun ParagraphTranslation(text: String?) {
         return
     }
 
-    Text(
-        text = text,
-        style = LocalReaderStyle.current.bodyTextStyle.copy(
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 6.dp),
-    )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        TranslationDivider()
+
+        Text(
+            text = text,
+            style = LocalReaderStyle.current.bodyTextStyle.copy(
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 internal fun LinearElement.translatableText(): String? {
