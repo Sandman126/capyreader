@@ -116,4 +116,27 @@ class ArticleTranslationDrainTest {
         assertEquals("译:two", translation.translation("two"))
         assertEquals("译:three", translation.translation("three"))
     }
+
+    /** A fling throws rows past; their titles must not spend a request. */
+    @Test
+    fun dropsQueuedPhrasesAndAsksAgainWhenTheyShowUpLater() = runTest {
+        coEvery { service.translate(any()) } answers {
+            Result.success(firstArg<List<String>>().associateWith { "译:$it" })
+        }
+        val translation = ArticleTranslation(service, scope = backgroundScope)
+        translation.updateEnabled(true)
+
+        translation.reportVisible(listOf("flown-past"))
+        translation.discardQueued()
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { service.translate(any()) }
+        assertNull(translation.translation("flown-past"))
+
+        // The row came back on screen once the list stopped.
+        translation.reportVisible(listOf("flown-past"))
+        advanceUntilIdle()
+
+        assertEquals("译:flown-past", translation.translation("flown-past"))
+    }
 }

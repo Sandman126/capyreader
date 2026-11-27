@@ -137,6 +137,18 @@ class ArticleTranslation(
         }
     }
 
+    /**
+     * Forgets the phrases that are queued but not sent yet.
+     *
+     * The article list calls this when a fling starts: rows that flew past are not
+     * worth a request, and dropping their marks means they are asked for again if the
+     * reader scrolls back to them.
+     */
+    fun discardQueued() {
+        requested.removeAll(pending)
+        pending.clear()
+    }
+
     /** Translates one phrase on demand, used by the text selection sheet. */
     suspend fun translateNow(text: String): Result<String> {
         return service.translate(text).onFailure { error = it.message }

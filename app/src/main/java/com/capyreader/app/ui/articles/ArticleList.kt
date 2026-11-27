@@ -59,6 +59,7 @@ fun ArticleList(
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     val translation = koinInject<ArticleTranslation>()
+    val isFastScroll by rememberFastScroll(listState)
     val articleOptions = rememberArticleOptions().copy(
         dim = dimReadArticles,
         titleTranslation = translation::translation,
@@ -67,11 +68,21 @@ fun ArticleList(
     val localDensity = LocalDensity.current
     var listHeight by remember { mutableStateOf(0.dp) }
 
-    // Re-check the screen on every scroll: a phrase whose request failed, or that was
-    // dropped because the queue was full, is asked for again instead of being treated as
-    // done because it once scrolled by.
-    LaunchedEffect(listState, translation.enabled) {
-        if (!translation.enabled) return@LaunchedEffect
+    // A fling throws rows past faster than the reader can read them, so only the rows
+    // where the scroll slows down or stops are worth translating. Anything already
+    // queued when the fling starts is dropped on the floor.
+    LaunchedEffect(isFastScroll) {
+        if (isFastScroll) {
+            translation.discardQueued()
+        }
+    }
+
+    // Re-check the screen on every slow scroll: a phrase whose request failed, or that
+    // was dropped because the queue was full, is asked for again instead of being treated
+    // as done because it once scrolled by. Restarting on the speed gate also means the
+    // rows under the stopped scroll are asked for as soon as the list comes to rest.
+    LaunchedEffect(listState, translation.enabled, isFastScroll) {
+        if (!translation.enabled || isFastScroll) return@LaunchedEffect
 
         snapshotFlow {
             listState.layoutInfo.visibleItemsInfo.map { it.index to it.offset }
@@ -115,9 +126,12 @@ fun ArticleList(
                                 // watching the list layout, it also fires when the list is
                                 // refilled by a feed switch at the same scroll position. The row
                                 // after this one comes along so a scroll lands on a translated
-                                // title instead of a blank one.
-                                LaunchedEffect(item.id, translation.enabled, nextTitle) {
-                                    translation.reportVisible(listOfNotNull(item.title, nextTitle))
+                                // title instead of a blank one. Rows that fly past during a fling
+                                // wait for the list to slow down instead.
+                                LaunchedEffect(item.id, translation.enabled, nextTitle, isFastScroll) {
+                                    if (!isFastScroll) {
+                                        translation.reportVisible(listOfNotNull(item.title, nextTitle))
+                                    }
                                 }
 
                                 ArticleRow(
