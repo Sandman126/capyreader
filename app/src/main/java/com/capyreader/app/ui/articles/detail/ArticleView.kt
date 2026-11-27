@@ -45,6 +45,7 @@ import com.capyreader.app.preferences.ArticleVerticalSwipe.PREVIOUS_ARTICLE
 import com.capyreader.app.ui.LocalLinkOpener
 import com.capyreader.app.ui.articles.LocalFullContent
 import com.capyreader.app.ui.articles.reader.PageDirection
+import com.capyreader.app.ui.articles.reader.isWrittenInChinese
 import com.capyreader.app.ui.collectChangesWithDefault
 import com.capyreader.app.ui.components.pullrefresh.SwipeRefresh
 import com.capyreader.app.ui.components.LocalSnackbarHost
@@ -140,6 +141,10 @@ fun ArticleView(
 
     val snackbarHostState = remember { SnackbarHostState() }
 
+    // A Chinese article is never sent to the endpoint, so the toolbar drops the toggle
+    // rather than offering a switch that cannot do anything.
+    val showTranslate = remember(article.id, flattened) { !article.isWrittenInChinese(flattened) }
+
     HideNavigationBarWhilePagingEffect(hide = !showToolBar)
 
     val contentPadding = rememberContentPadding(pinToolbars)
@@ -219,6 +224,7 @@ fun ArticleView(
                 onDeletePage = onDeletePage,
                 isFullscreen = isFullscreen,
                 onToggleFullscreen = onToggleFullscreen,
+                showTranslate = showTranslate,
                 onClose = onBackPressed,
             )
 

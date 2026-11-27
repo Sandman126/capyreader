@@ -51,6 +51,7 @@ import com.capyreader.app.ui.articles.reader.RestoreReadingPositionEffect
 import com.capyreader.app.ui.articles.reader.galleryItems
 import com.capyreader.app.ui.articles.reader.largestSource
 import com.capyreader.app.ui.articles.reader.rememberReaderStyle
+import com.capyreader.app.ui.articles.reader.isWrittenInChinese
 import com.capyreader.app.ui.collectChangesWithCurrent
 import com.capyreader.app.ui.components.LocalSnackbarHost
 import com.capyreader.app.ui.components.rememberSaveableShareLink
@@ -214,9 +215,13 @@ fun ArticleReader(
     val readerStyle = rememberReaderStyle(showImages = showImages)
     val articleTranslation = koinInject<ArticleTranslation>()
 
+    // An article that is already in Chinese is left alone: the endpoint would only hand
+    // the text back.
+    val isChineseArticle = remember(article.id, flattened) { article.isWrittenInChinese(flattened) }
+
     CompositionLocalProvider(
         LocalReaderStyle provides readerStyle,
-        LocalArticleTranslation provides articleTranslation,
+        LocalArticleTranslation provides articleTranslation.takeUnless { isChineseArticle },
     ) {
         ScrollableArticle(
             scrollState = scrollState,

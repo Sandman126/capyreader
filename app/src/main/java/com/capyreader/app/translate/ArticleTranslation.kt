@@ -103,6 +103,9 @@ class ArticleTranslation(
             .map { it.trim() }
             .filter { it.isNotEmpty() }
             .filter { !translations.containsKey(it) }
+            // Anything already in Chinese is left alone: the endpoint would translate it
+            // into the language it is written in.
+            .filter { !it.containsChinese() }
             // A phrase that failed is asked again the next time it shows up, once its
             // cooldown has passed.
             .filter { at >= (retryAt[it] ?: 0L) }

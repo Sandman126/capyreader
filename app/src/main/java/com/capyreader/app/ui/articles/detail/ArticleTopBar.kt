@@ -66,6 +66,7 @@ fun ArticleTopBar(
     onDeletePage: () -> Unit = {},
     isFullscreen: Boolean = false,
     onToggleFullscreen: () -> Unit = {},
+    showTranslate: Boolean = true,
     onClose: () -> Unit,
 ) {
     val containerColor = MaterialTheme.colorScheme.surface
@@ -177,7 +178,9 @@ fun ArticleTopBar(
                                 )
                             }
                         }
-                        TranslateToggleButton(translation = translation)
+                        if (showTranslate) {
+                            TranslateToggleButton(translation = translation)
+                        }
                     },
                     windowInsets = WindowInsets(0.dp),
                     colors = TopAppBarDefaults.topAppBarColors(

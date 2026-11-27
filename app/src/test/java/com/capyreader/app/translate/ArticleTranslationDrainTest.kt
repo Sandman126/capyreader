@@ -176,4 +176,31 @@ class ArticleTranslationDrainTest {
 
         assertEquals("译:flown-past", translation.translation("flown-past"))
     }
+
+    /** Chinese text is left alone: the endpoint would hand it straight back. */
+    @Test
+    fun leavesTextThatIsAlreadyChineseAlone() = runTest {
+        answersWithTranslations()
+        val translation = newTranslation()
+        translation.updateEnabled(true)
+
+        translation.reportVisible(listOf("这是一篇中文文章", "这是一段中文正文"))
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { service.translate(any<List<String>>()) }
+        assertNull(translation.translation("这是一篇中文文章"))
+    }
+
+    @Test
+    fun stillTranslatesTheEnglishBesideChinese() = runTest {
+        answersWithTranslations()
+        val translation = newTranslation()
+        translation.updateEnabled(true)
+
+        translation.reportVisible(listOf("这是一篇中文文章", "an English row"))
+        advanceUntilIdle()
+
+        assertEquals("译:an English row", translation.translation("an English row"))
+        assertNull(translation.translation("这是一篇中文文章"))
+    }
 }
