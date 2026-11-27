@@ -81,18 +81,30 @@ fun TranslationDivider(modifier: Modifier = Modifier) {
     }
 }
 
-/** A small spinner while a translation request is on its way. */
+/** A small spinner with a label while a translation request is on its way. */
 @Composable
 fun TranslationProgress(translation: ArticleTranslation, modifier: Modifier = Modifier) {
     if (!translation.enabled || !translation.isTranslating) {
         return
     }
 
-    CircularProgressIndicator(
-        modifier = modifier.size(18.dp),
-        strokeWidth = 2.dp,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier,
+    ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(18.dp),
+            strokeWidth = 2.dp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        Text(
+            text = stringResource(R.string.translation_in_progress),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 /**

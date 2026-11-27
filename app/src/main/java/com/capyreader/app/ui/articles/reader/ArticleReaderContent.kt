@@ -121,7 +121,7 @@ fun ArticleReaderContent(
                             TranslationProgress(
                                 translation = translation,
                                 modifier = Modifier
-                                    .align(Alignment.CenterHorizontally)
+                                    .fillMaxWidth()
                                     .padding(top = 8.dp),
                             )
                         }

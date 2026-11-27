@@ -396,6 +396,7 @@
     <string name="translation_sheet_title">譯文</string>
     <string name="translation_error">翻譯失敗</string>
     <string name="translation_loading">翻譯中</string>
+    <string name="translation_in_progress">正在翻譯內容...</string>
     <string name="translation_add_to_obsidian">加入 Obsidian</string>
     <string name="translation_obsidian_saved">已加入 Obsidian 筆記</string>
     <string name="translation_obsidian_error">無法寫入 Obsidian 筆記</string>

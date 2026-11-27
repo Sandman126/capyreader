@@ -423,6 +423,7 @@
     <string name="translation_sheet_title">Translation</string>
     <string name="translation_error">Translation failed</string>
     <string name="translation_loading">Translating</string>
+    <string name="translation_in_progress">Translating the article...</string>
     <string name="translation_add_to_obsidian">Add to Obsidian</string>
     <string name="translation_obsidian_saved">Added to your Obsidian note</string>
     <string name="translation_obsidian_error">Could not write the Obsidian note</string>
