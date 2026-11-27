@@ -101,10 +101,8 @@ fun TranslationSelectionChip(
     val scope = rememberCoroutineScope()
 
     Popup(
-        offset = IntOffset(
-            selection.rect.left.toInt(),
-            (selection.rect.top - 52f).toInt(),
-        ),
+        alignment = Alignment.BottomCenter,
+        offset = IntOffset(0, -160),
         onDismissRequest = { toolbar.hide() },
     ) {
         Surface(
