@@ -4,8 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - fork/eink-list-page-keys
-      - fork/ai-translate
+      - fork/custom
 
 concurrency:
   group: fork-apk-${{ github.ref }}
