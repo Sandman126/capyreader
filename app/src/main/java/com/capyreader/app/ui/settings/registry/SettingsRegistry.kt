@@ -170,6 +170,7 @@ object SettingsRegistry {
                     settings = listOf(
                         Setting.OBSIDIAN_FOLDER,
                         Setting.OBSIDIAN_NOTE_PATH,
+                        Setting.OBSIDIAN_PROMPT,
                         Setting.OBSIDIAN_TEMPLATE,
                     ),
                 ),
@@ -261,6 +262,7 @@ object SettingsRegistry {
             Setting.TRANSLATION_PROMPT -> R.string.settings_translation_prompt_title
             Setting.OBSIDIAN_FOLDER -> R.string.settings_obsidian_folder_title
             Setting.OBSIDIAN_NOTE_PATH -> R.string.settings_obsidian_note_path_title
+            Setting.OBSIDIAN_PROMPT -> R.string.settings_obsidian_prompt_title
             Setting.OBSIDIAN_TEMPLATE -> R.string.settings_obsidian_template_title
             Setting.THEME_MODE -> R.string.theme_mode_label
             Setting.THEME -> R.string.theme_menu_label

@@ -14,6 +14,14 @@ object TranslationDefaults {
 
     const val NOTE_PATH = "Capy 翻译/{{date}}.md"
 
+    const val NOTE_PROMPT = """你是笔记助手。请把下面的原文与译文整理成一条 Obsidian 笔记正文。
+
+要求：
+1. 先用一句话概括这段内容（不加小标题）。
+2. 再列出 3-5 个要点，使用 Markdown 无序列表。
+3. 专有名词、数字、代码和链接保持原样。
+4. 只输出 Markdown 正文，不要代码块包裹，不要额外说明。"""
+
     const val TEMPLATE = """---
 title: "{{title}}"
 author: "{{author}}"
@@ -24,7 +32,9 @@ tags:
   - translation
 ---
 
-## {{translation}}
+{{note}}
+
+---
 
 > {{source_text}}
 
@@ -37,6 +47,7 @@ tags:
         "{{feed}}",
         "{{date}}",
         "{{time}}",
+        "{{note}}",
         "{{source_text}}",
         "{{translation}}",
     )

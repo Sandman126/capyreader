@@ -81,6 +81,15 @@ internal fun translationRequestContent(texts: List<String>): String {
     }
 }
 
+internal fun noteRequestContent(source: String, translation: String): String {
+    return buildString {
+        append("原文：\n")
+        append(source)
+        append("\n\n译文：\n")
+        append(translation)
+    }
+}
+
 private fun parseJsonArray(content: String): List<String>? {
     val start = content.indexOf('[')
     val end = content.lastIndexOf(']')

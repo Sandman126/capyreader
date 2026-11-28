@@ -265,6 +265,12 @@ class AppPreferences(context: Context) {
                 TranslationDefaults.NOTE_PATH
             )
 
+        val obsidianPrompt: Preference<String>
+            get() = preferenceStore.getString(
+                "obsidian_prompt",
+                TranslationDefaults.NOTE_PROMPT
+            )
+
         val obsidianTemplate: Preference<String>
             get() = preferenceStore.getString(
                 "obsidian_template",

@@ -37,41 +37,66 @@ class TranslationClient(
 
     suspend fun translate(settings: TranslationSettings, texts: List<String>): Result<List<String>> =
         attempt {
-            if (!settings.isConfigured) {
-                throw TranslationError.NotConfigured
-            }
-
-            val payload = buildJsonObject {
-                put("model", settings.model)
-                put("temperature", 0)
-                put("stream", false)
-                putJsonArray("messages") {
-                    add(
-                        buildJsonObject {
-                            put("role", "system")
-                            put("content", settings.prompt)
-                        }
-                    )
-                    add(
-                        buildJsonObject {
-                            put("role", "user")
-                            put("content", translationRequestContent(texts))
-                        }
-                    )
-                }
-            }.toString()
-
-            val request = Request.Builder()
-                .url(settings.chatURL)
-                .authorize(settings.apiKey)
-                .post(payload.toRequestBody(JSON_MEDIA_TYPE))
-                .build()
-
-            val content = parseChatContent(execute(request))
+            val content = chat(
+                settings = settings,
+                systemPrompt = settings.prompt,
+                userContent = translationRequestContent(texts),
+            )
 
             parseTranslations(content, texts.size)
                 ?: throw TranslationError.InvalidResponse
         }
+
+    /**
+     * Sends one prompt of the user's own making, used for the Obsidian note body.
+     */
+    suspend fun complete(
+        settings: TranslationSettings,
+        systemPrompt: String,
+        userContent: String,
+    ): Result<String> = attempt {
+        chat(settings = settings, systemPrompt = systemPrompt, userContent = userContent)
+            .trim()
+            .ifBlank { throw TranslationError.InvalidResponse }
+    }
+
+    private suspend fun chat(
+        settings: TranslationSettings,
+        systemPrompt: String,
+        userContent: String,
+    ): String {
+        if (!settings.isConfigured) {
+            throw TranslationError.NotConfigured
+        }
+
+        val payload = buildJsonObject {
+            put("model", settings.model)
+            put("temperature", 0)
+            put("stream", false)
+            putJsonArray("messages") {
+                add(
+                    buildJsonObject {
+                        put("role", "system")
+                        put("content", systemPrompt)
+                    }
+                )
+                add(
+                    buildJsonObject {
+                        put("role", "user")
+                        put("content", userContent)
+                    }
+                )
+            }
+        }.toString()
+
+        val request = Request.Builder()
+            .url(settings.chatURL)
+            .authorize(settings.apiKey)
+            .post(payload.toRequestBody(JSON_MEDIA_TYPE))
+            .build()
+
+        return parseChatContent(execute(request))
+    }
 
     private suspend fun execute(request: Request): String = withContext(Dispatchers.IO) {
         httpClient.newCall(request).execute().use { response ->

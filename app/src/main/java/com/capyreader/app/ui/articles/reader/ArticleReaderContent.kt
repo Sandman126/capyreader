@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.contextmenu.builder.item
+import androidx.compose.foundation.text.contextmenu.modifier.appendTextContextMenuComponents
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.text.selection.SelectionState
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
@@ -23,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalTextToolbar
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -35,14 +39,17 @@ import com.capyreader.app.translate.ObsidianEntry
 import com.capyreader.app.translate.ObsidianNoteWriter
 import com.capyreader.app.translate.TranslationResultSheet
 import com.capyreader.app.translate.TranslationProgress
-import com.capyreader.app.translate.TranslationSelectionChip
-import com.capyreader.app.translate.TranslationSelectionToolbar
+import com.capyreader.app.translate.SelectionToolbar
+import com.capyreader.app.translate.SelectionToolbarHost
+import com.capyreader.app.translate.searchWeb
 import com.jocmp.capy.Article
 import com.jocmp.mallet.LinearArticle
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
 private val MAX_READER_WIDTH = 640.dp
+private val TRANSLATE_MENU_ITEM = Any()
+private val SEARCH_MENU_ITEM = Any()
 
 @Composable
 fun ArticleReaderContent(
@@ -62,15 +69,62 @@ fun ArticleReaderContent(
     val readerStyle = LocalReaderStyle.current
     val audioEnclosures = article.enclosures.filter { it.type.startsWith("audio/") }
     val translation = LocalArticleTranslation.current
-    val platformToolbar = LocalTextToolbar.current
-    val selectionToolbar = remember(platformToolbar) { TranslationSelectionToolbar(platformToolbar) }
+    val selectionToolbar = remember { SelectionToolbar() }
+    val selectionState = remember { SelectionState() }
     val obsidianWriter = koinInject<ObsidianNoteWriter>()
     val isTranslationAvailable by appPreferences.translationOptions.enabled.asState()
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var selection by remember { mutableStateOf<SelectionTranslation?>(null) }
 
+    val translateSelection: ((String) -> Unit)? = if (translation != null && isTranslationAvailable) {
+        { text ->
+            selection = SelectionTranslation(source = text, isLoading = true)
+
+            scope.launch {
+                val result = translation.translateNow(text)
+
+                selection = selection?.copy(
+                    translation = result.getOrNull(),
+                    error = result.exceptionOrNull()?.message,
+                    isLoading = false,
+                )
+            }
+        }
+    } else {
+        null
+    }
+
+    val translateLabel = stringResource(R.string.translation_action_title)
+    val searchLabel = stringResource(R.string.selection_search)
+
+    // Android's own selection menu cannot hand the app the selected text, so the reader
+    // adds its two actions to that menu and takes the text from the hoisted selection.
+    val selectionMenu = Modifier.appendTextContextMenuComponents {
+        val selected = selectionState.selectedTexts.joinToString(separator = "\n").trim()
+
+        if (selected.isNotEmpty()) {
+            translateSelection?.let { translate ->
+                item(TRANSLATE_MENU_ITEM, translateLabel) {
+                    close()
+
+                    translate(selected)
+                }
+            }
+
+            item(SEARCH_MENU_ITEM, searchLabel) {
+                close()
+
+                searchWeb(context, selected)
+            }
+        }
+    }
+
     CompositionLocalProvider(LocalTextToolbar provides selectionToolbar) {
-        SelectionContainer {
+        SelectionContainer(
+            selectionState,
+            selectionMenu,
+        ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = modifier.fillMaxWidth(),
@@ -133,21 +187,10 @@ fun ArticleReaderContent(
         }
     }
 
-    if (translation != null && isTranslationAvailable) {
-        TranslationSelectionChip(toolbar = selectionToolbar) { text ->
-            selection = SelectionTranslation(source = text, isLoading = true)
-
-            scope.launch {
-                val result = translation.translateNow(text)
-
-                selection = selection?.copy(
-                    translation = result.getOrNull(),
-                    error = result.exceptionOrNull()?.message,
-                    isLoading = false,
-                )
-            }
-        }
-    }
+    SelectionToolbarHost(
+        toolbar = selectionToolbar,
+        onTranslate = translateSelection,
+    )
 
     selection?.let { state ->
         TranslationResultSheet(

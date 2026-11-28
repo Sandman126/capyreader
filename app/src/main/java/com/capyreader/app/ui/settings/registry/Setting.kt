@@ -60,6 +60,7 @@ enum class Setting {
 
     OBSIDIAN_FOLDER,
     OBSIDIAN_NOTE_PATH,
+    OBSIDIAN_PROMPT,
     OBSIDIAN_TEMPLATE,
 
     AUTO_DELETE,

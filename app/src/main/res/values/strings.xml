@@ -415,11 +415,16 @@
     <string name="settings_obsidian_folder_hint">Folder in your Obsidian vault that receives the notes</string>
     <string name="settings_obsidian_note_path_title">Note path</string>
     <string name="settings_obsidian_note_path_hint">Relative to the vault folder. Placeholders: {{date}}, {{time}}</string>
+    <string name="settings_obsidian_prompt_title">Obsidian prompt</string>
+    <string name="settings_obsidian_prompt_hint">Turns the passage into the note body</string>
     <string name="settings_obsidian_template_title">Note template</string>
     <string name="settings_obsidian_template_hint">Placeholders: {{title}}, {{author}}, {{url}}, {{feed}}, {{date}}, {{time}}, {{source_text}}, {{translation}}</string>
     <string name="translation_toggle_off">Translate this page</string>
     <string name="translation_toggle_on">Stop translating</string>
     <string name="translation_action_title">Translate</string>
+    <string name="selection_copy">Copy</string>
+    <string name="selection_search">Search</string>
+    <string name="selection_select_all">Select all</string>
     <string name="translation_sheet_title">Translation</string>
     <string name="translation_error">Translation failed</string>
     <string name="translation_loading">Translating</string>

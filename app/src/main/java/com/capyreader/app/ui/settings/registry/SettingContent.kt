@@ -54,6 +54,7 @@ import com.capyreader.app.ui.settings.panels.ThemeRow
 import com.capyreader.app.ui.settings.panels.UnreadBadgesRow
 import com.capyreader.app.ui.settings.panels.ObsidianFolderRow
 import com.capyreader.app.ui.settings.panels.ObsidianNotePathRow
+import com.capyreader.app.ui.settings.panels.ObsidianPromptRow
 import com.capyreader.app.ui.settings.panels.ObsidianTemplateRow
 import com.capyreader.app.ui.settings.panels.TranslationApiKeyRow
 import com.capyreader.app.ui.settings.panels.TranslationEnabledRow
@@ -120,6 +121,7 @@ fun SettingContent(
         Setting.TRANSLATION_PROMPT -> TranslationPromptRow()
         Setting.OBSIDIAN_FOLDER -> ObsidianFolderRow()
         Setting.OBSIDIAN_NOTE_PATH -> ObsidianNotePathRow()
+        Setting.OBSIDIAN_PROMPT -> ObsidianPromptRow()
         Setting.OBSIDIAN_TEMPLATE -> ObsidianTemplateRow()
         Setting.AUTO_DELETE -> AutoDeleteRow()
         Setting.CLEAR_ARTICLES -> ClearArticlesRow()

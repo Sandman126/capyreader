@@ -34,6 +34,9 @@ class TranslationSettingsViewModel(
     var notePath by mutableStateOf(options.obsidianNotePath.get())
         private set
 
+    var obsidianPrompt by mutableStateOf(options.obsidianPrompt.get())
+        private set
+
     var template by mutableStateOf(options.obsidianTemplate.get())
         private set
 
@@ -94,6 +97,12 @@ class TranslationSettingsViewModel(
         notePath = value
 
         options.obsidianNotePath.set(value)
+    }
+
+    fun updateObsidianPrompt(value: String) {
+        obsidianPrompt = value
+
+        options.obsidianPrompt.set(value)
     }
 
     fun updateTemplate(value: String) {

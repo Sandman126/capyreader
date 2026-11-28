@@ -90,6 +90,24 @@ class TranslationService(
         return texts.mapNotNull { text -> cache[text]?.let { text to it } }.toMap()
     }
 
+    /**
+     * Builds the Obsidian note body from the user's own prompt. Unlike [translate] this
+     * is never cached: it depends on the passage pair, not on a single phrase.
+     */
+    suspend fun complete(prompt: String, source: String, translation: String): Result<String> {
+        val settings = settings()
+
+        if (!settings.isConfigured) {
+            return Result.failure(TranslationError.NotConfigured)
+        }
+
+        return client.complete(
+            settings = settings,
+            systemPrompt = prompt,
+            userContent = noteRequestContent(source = source, translation = translation),
+        )
+    }
+
     fun clearCache() {
         cache.clear()
     }

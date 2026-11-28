@@ -21,16 +21,18 @@ data class ObsidianEntry(
     val feed: String = "",
     val sourceText: String = "",
     val translation: String = "",
+    val note: String = "",
 )
 
 /**
  * Appends translated passages to a note inside an Obsidian vault the user picked with
- * the system folder picker. The note path and the note body are templates, see
- * [TranslationDefaults].
+ * the system folder picker. The note body is written by the endpoint from the user's own
+ * Obsidian prompt; the path and the template are templates, see [TranslationDefaults].
  */
 class ObsidianNoteWriter(
     private val context: Context,
     private val appPreferences: AppPreferences,
+    private val translationService: TranslationService,
 ) {
     fun isConfigured(): Boolean = folderURI().isNullOrBlank().not()
 
@@ -39,7 +41,8 @@ class ObsidianNoteWriter(
             val treeURI = folderURI()?.let(Uri::parse)
                 ?: throw TranslationError.NotConfigured
 
-            val notePath = render(appPreferences.translationOptions.obsidianNotePath.get(), entry)
+            val noted = entry.withNote()
+            val notePath = render(appPreferences.translationOptions.obsidianNotePath.get(), noted)
             val segments = notePath.split('/').filter { it.isNotBlank() }
             val fileName = segments.lastOrNull()?.let(::withMarkdownExtension)
                 ?: "Capy.md"
@@ -65,10 +68,10 @@ class ObsidianNoteWriter(
                 it.readBytes().toString(Charsets.UTF_8)
             }.orEmpty()
 
-            val note = render(appPreferences.translationOptions.obsidianTemplate.get(), entry)
+            val note = render(appPreferences.translationOptions.obsidianTemplate.get(), noted)
             val body = when {
                 existing.isBlank() -> note
-                existing.contains(entry.translation.trim()) && entry.translation.isNotBlank() -> return@runCatching
+                existing.contains(noted.translation.trim()) && noted.translation.isNotBlank() -> return@runCatching
                 else -> existing.trimEnd() + "\n\n---\n\n" + note
             }
 
@@ -122,6 +125,24 @@ class ObsidianNoteWriter(
         return renderNoteTemplate(template, entry)
     }
 
+    /**
+     * Asks the endpoint for the note body described by the user's Obsidian prompt, and
+     * falls back to the plain translation when the prompt is empty or the call fails.
+     */
+    private suspend fun ObsidianEntry.withNote(): ObsidianEntry {
+        if (note.isNotBlank()) {
+            return this
+        }
+
+        val prompt = appPreferences.translationOptions.obsidianPrompt.get().trim()
+        val generated = prompt
+            .takeIf { it.isNotEmpty() }
+            ?.let { translationService.complete(it, sourceText, translation).getOrNull() }
+            ?.takeIf { it.isNotBlank() }
+
+        return copy(note = generated ?: translation.ifBlank { sourceText })
+    }
+
     companion object {
         private const val MARKDOWN_MIME_TYPE = "text/markdown"
     }
@@ -145,5 +166,6 @@ internal fun renderNoteTemplate(
         .replace("{{date}}", date.format(DateTimeFormatter.ISO_LOCAL_DATE))
         .replace("{{time}}", time.format(DateTimeFormatter.ofPattern("HH:mm")))
         .replace("{{source_text}}", entry.sourceText)
+        .replace("{{note}}", entry.note)
         .replace("{{translation}}", entry.translation)
 }

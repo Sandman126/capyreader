@@ -1,7 +1,10 @@
 package com.capyreader.app.translate
 
+import android.app.SearchManager
 import android.content.ClipData
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,13 +17,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.TextToolbar
 import androidx.compose.ui.platform.TextToolbarStatus
 import androidx.compose.ui.res.stringResource
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import com.capyreader.app.R
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -108,12 +110,14 @@ fun TranslationProgress(translation: ArticleTranslation, modifier: Modifier = Mo
 }
 
 /**
- * Wraps the platform selection toolbar so a translate action can sit next to the usual
- * copy/paste menu. The platform menu still shows; this only adds one more button.
+ * Replaces the platform selection menu inside the reader so the actions are the ones a
+ * reader actually needs: translate, copy, search, select all. Compose never exposes the
+ * selected text, so the text actions ask the platform for the copy it would have done and
+ * read the result back off the clipboard.
  */
 @Stable
-class TranslationSelectionToolbar(private val delegate: TextToolbar) : TextToolbar {
-    internal var selection by mutableStateOf<Selection?>(null)
+class SelectionToolbar : TextToolbar {
+    internal var menu by mutableStateOf<Menu?>(null)
         private set
 
     override fun showMenu(
@@ -123,54 +127,59 @@ class TranslationSelectionToolbar(private val delegate: TextToolbar) : TextToolb
         onCutRequested: (() -> Unit)?,
         onSelectAllRequested: (() -> Unit)?,
     ) {
-        selection = Selection(rect = rect, copy = onCopyRequested)
-
-        delegate.showMenu(rect, onCopyRequested, onPasteRequested, onCutRequested, onSelectAllRequested)
+        menu = Menu(rect = rect, copy = onCopyRequested, selectAll = onSelectAllRequested)
     }
 
     override fun hide() {
-        selection = null
-
-        delegate.hide()
+        menu = null
     }
 
     override val status: TextToolbarStatus
-        get() = delegate.status
+        get() = if (menu == null) TextToolbarStatus.Hidden else TextToolbarStatus.Shown
 
-    data class Selection(val rect: Rect, val copy: (() -> Unit)?)
+    data class Menu(
+        val rect: Rect,
+        val copy: (() -> Unit)?,
+        val selectAll: (() -> Unit)?,
+    )
 }
 
 /**
- * The translate chip shown while text is selected. The selected text itself is not
- * exposed by Compose, so the chip asks the platform for the same copy the menu would
- * perform and reads it back from the clipboard, restoring what was there before.
+ * The selection menu itself, drawn just above the selected text. [onTranslate] is null
+ * when translation is switched off, and the entry is then left out instead of failing.
  */
 @Composable
-fun TranslationSelectionChip(
-    toolbar: TranslationSelectionToolbar,
-    onTranslate: (String) -> Unit,
+fun SelectionToolbarHost(
+    toolbar: SelectionToolbar,
+    onTranslate: ((String) -> Unit)?,
 ) {
-    val selection = toolbar.selection ?: return
+    val menu = toolbar.menu ?: return
     val clipboard = LocalClipboard.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val toolbarHeight = with(density) { 44.dp.toPx() }
+    val gap = with(density) { 8.dp.toPx() }
+    val above = menu.rect.top - toolbarHeight - gap
+    val top = if (above > 0f) above else menu.rect.bottom + gap
 
     Popup(
-        alignment = Alignment.BottomCenter,
-        offset = IntOffset(0, -160),
+        offset = IntOffset(
+            x = menu.rect.left.roundToInt().coerceAtLeast(0),
+            y = top.roundToInt(),
+        ),
         onDismissRequest = { toolbar.hide() },
     ) {
         Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(10.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             shadowElevation = 6.dp,
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .clickable {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onTranslate != null) {
+                    SelectionAction(label = R.string.translation_action_title) {
                         scope.launch {
-                            val text = captureSelectedText(clipboard, context, selection.copy)
+                            val text = captureSelectedText(clipboard, context, menu.copy)
 
                             toolbar.hide()
 
@@ -179,22 +188,60 @@ fun TranslationSelectionChip(
                             }
                         }
                     }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Translate,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.translation_action_title),
-                    style = MaterialTheme.typography.labelLarge,
-                )
+                }
+
+                SelectionAction(label = R.string.selection_copy) {
+                    menu.copy?.invoke()
+
+                    toolbar.hide()
+                }
+
+                SelectionAction(label = R.string.selection_search) {
+                    scope.launch {
+                        val text = captureSelectedText(clipboard, context, menu.copy)
+
+                        toolbar.hide()
+
+                        if (text != null) {
+                            searchWeb(context, text)
+                        }
+                    }
+                }
+
+                SelectionAction(label = R.string.selection_select_all) {
+                    menu.selectAll?.invoke()
+                }
             }
         }
     }
 }
+
+@Composable
+private fun SelectionAction(label: Int, onClick: () -> Unit) {
+    Text(
+        text = stringResource(label),
+        style = MaterialTheme.typography.labelLarge,
+        modifier = Modifier
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+    )
+}
+
+internal fun searchWeb(context: Context, text: String) {
+    val query = text.take(MAX_SEARCH_LENGTH)
+    val intent = Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, query)
+
+    runCatching { context.startActivity(intent) }.recoverCatching {
+        context.startActivity(
+            Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("https://www.google.com/search?q=${Uri.encode(query)}"),
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
+}
+
+private const val MAX_SEARCH_LENGTH = 200
 
 private suspend fun captureSelectedText(
     clipboard: Clipboard,

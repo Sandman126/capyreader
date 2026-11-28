@@ -43,7 +43,7 @@ internal val common = module {
     single { AppPreferences(get()) }
     single { TranslationService(get()) }
     single { ArticleTranslation(get()) }
-    single { ObsidianNoteWriter(androidContext(), get()) }
+    single { ObsidianNoteWriter(androidContext(), get(), get()) }
     single { RefreshScheduler(get(), get()) }
 }
 

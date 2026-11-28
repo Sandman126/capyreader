@@ -182,6 +182,17 @@ fun ObsidianNotePathRow(viewModel: TranslationSettingsViewModel = koinViewModel(
 }
 
 @Composable
+fun ObsidianPromptRow(viewModel: TranslationSettingsViewModel = koinViewModel()) {
+    SettingsTextRow(
+        label = R.string.settings_obsidian_prompt_title,
+        hint = R.string.settings_obsidian_prompt_hint,
+        value = viewModel.obsidianPrompt,
+        lines = 8,
+        onSave = viewModel::updateObsidianPrompt,
+    )
+}
+
+@Composable
 fun ObsidianTemplateRow(viewModel: TranslationSettingsViewModel = koinViewModel()) {
     SettingsTextRow(
         label = R.string.settings_obsidian_template_title,

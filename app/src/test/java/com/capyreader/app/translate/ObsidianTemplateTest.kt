@@ -15,6 +15,7 @@ class ObsidianTemplateTest {
             feed = "订阅源",
             sourceText = "Hello world",
             translation = "你好，世界",
+            note = "- 要点一\n- 要点二",
         )
 
         val note = renderNoteTemplate(
@@ -25,11 +26,23 @@ class ObsidianTemplateTest {
         )
 
         assertEquals(true, note.contains("标题"))
-        assertEquals(true, note.contains("你好，世界"))
+        assertEquals(true, note.contains("- 要点一"))
         assertEquals(true, note.contains("> Hello world"))
         assertEquals(true, note.contains("https://example.com/article"))
         assertEquals(true, note.contains("2026-11-27"))
         assertEquals(true, note.contains("09:05"))
         assertEquals(false, note.contains("{{"))
+    }
+
+    @Test
+    fun `keeps the translation placeholder available for hand written templates`() {
+        val entry = ObsidianEntry(translation = "你好，世界", note = "- 要点")
+
+        val note = renderNoteTemplate(
+            template = "{{note}}\n\n## 译文\n\n{{translation}}",
+            entry = entry,
+        )
+
+        assertEquals("- 要点\n\n## 译文\n\n你好，世界", note)
     }
 }
