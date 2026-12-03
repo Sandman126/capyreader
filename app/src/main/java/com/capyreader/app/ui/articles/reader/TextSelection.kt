@@ -270,7 +270,9 @@ internal fun TextSelectionOverlay(
     )
 
     SelectionHandle(
-        x = layout.getHorizontalPosition(end, true),
+        // The trailing handle sits on the right edge of the last character, where the
+        // highlight stops, not on the left edge of the character itself.
+        x = min(layout.getBoundingBox(end).right, layout.size.width.toFloat()),
         y = layout.getLineBottom(endLine),
         textCoordinates = textCoordinates,
         onMoved = { point -> state.dragEnd(layout, layout.getOffsetForPosition(point)) },
