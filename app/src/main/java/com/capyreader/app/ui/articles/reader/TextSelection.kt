@@ -53,6 +53,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.capyreader.app.R
 import com.capyreader.app.translate.searchWeb
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -294,16 +295,26 @@ internal fun TextSelectionOverlay(
     val dragPoint = state.dragPoint
 
     if (dragPoint != null) {
-        val offset = with(density) { 76.dp.toPx() }
+        val loupe = DpSize(with(density) { 136.dp }, with(density) { 52.dp })
+        val loupeHeight = with(density) { loupe.height.toPx() }
+        val gap = with(density) { 6.dp.toPx() }
+        val startX = windowTopLeft.x + layout.getBoundingBox(start).left
+        val endX = windowTopLeft.x + min(layout.getBoundingBox(end).right, layout.size.width.toFloat())
+        // The loupe hangs over the line the drop is on rather than over the finger,
+        // so the words being adjusted stay visible; it follows the drop sideways.
+        val line = if (abs(dragPoint.x - startX) < abs(dragPoint.x - endX)) startLine else endLine
+        val lineTop = windowTopLeft.y + layout.getLineTop(line)
+        val centerY = (lineTop - loupeHeight / 2f - gap)
+            .coerceAtLeast(loupeHeight / 2f + gap)
 
         Box(
             modifier = Modifier
                 .size(1.dp)
                 .magnifier(
                     sourceCenter = { dragPoint },
-                    magnifierCenter = { Offset(dragPoint.x, dragPoint.y - offset) },
-                    zoom = 1.6f,
-                    size = DpSize(with(density) { 180.dp }, with(density) { 70.dp }),
+                    magnifierCenter = { Offset(dragPoint.x, centerY) },
+                    zoom = 1.5f,
+                    size = loupe,
                 )
         )
     }
