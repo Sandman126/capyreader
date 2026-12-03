@@ -6,6 +6,7 @@ import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.magnifier
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +44,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.IntSize
@@ -104,6 +106,10 @@ internal class TextSelectionState(
         private set
 
     // The range the long press settled on: dragging afterwards moves only the far end.
+    /** Where the finger is while a drop is dragged, in window coordinates. */
+    var dragPoint by mutableStateOf<Offset?>(null)
+        private set
+
     private var anchorStart = 0
     private var anchorEnd = 0
 
@@ -132,6 +138,10 @@ internal class TextSelectionState(
     }
 
     /** A drag of the leading handle, which may be pulled past the other end. */
+    fun noteDrag(point: Offset?) {
+        dragPoint = point
+    }
+
     fun dragStart(owner: Any, offset: Int) {
         val current = selection?.takeIf { it.owner === owner } ?: return
         val target = offset.coerceIn(0, current.source.lastIndex)
@@ -268,6 +278,7 @@ internal fun TextSelectionOverlay(
         y = layout.getLineBottom(startLine),
         textCoordinates = textCoordinates,
         onMoved = { point -> state.dragStart(layout, layout.getOffsetForPosition(point)) },
+        onDragPoint = state::noteDrag,
     )
 
     SelectionHandle(
@@ -277,7 +288,25 @@ internal fun TextSelectionOverlay(
         y = layout.getLineBottom(endLine),
         textCoordinates = textCoordinates,
         onMoved = { point -> state.dragEnd(layout, layout.getOffsetForPosition(point)) },
+        onDragPoint = state::noteDrag,
     )
+
+    val dragPoint = state.dragPoint
+
+    if (dragPoint != null) {
+        val offset = with(density) { 76.dp.toPx() }
+
+        Box(
+            modifier = Modifier
+                .size(1.dp)
+                .magnifier(
+                    sourceCenter = { dragPoint },
+                    magnifierCenter = { Offset(dragPoint.x, dragPoint.y - offset) },
+                    zoom = 1.6f,
+                    size = DpSize(with(density) { 180.dp }, with(density) { 70.dp }),
+                )
+        )
+    }
 
     SelectionContextBar(
         state = state,
@@ -295,6 +324,7 @@ private fun SelectionHandle(
     y: Float,
     textCoordinates: LayoutCoordinates?,
     onMoved: (Offset) -> Unit,
+    onDragPoint: (Offset?) -> Unit,
 ) {
     val density = LocalDensity.current
     val touch = with(density) { 56.dp.toPx() }
@@ -328,23 +358,28 @@ private fun SelectionHandle(
                         val text = textCoordinates
 
                         if (handle != null && text != null) {
-                            onMoved(text.windowToLocal(handle.localToWindow(change.position)))
+                            val windowPoint = handle.localToWindow(change.position)
+
+                            onDragPoint(windowPoint)
+                            onMoved(text.windowToLocal(windowPoint))
                         }
 
                         change.consume()
 
                         if (change.changedToUpIgnoreConsumed()) break
                     }
+
+                    onDragPoint(null)
                 }
             },
         contentAlignment = Alignment.TopCenter,
     ) {
         Canvas(
             modifier = Modifier
-                .width(with(density) { 26.dp })
-                .height(with(density) { 32.dp }),
+                .width(with(density) { 24.dp })
+                .height(with(density) { 26.dp }),
         ) {
-            val bulbRadius = size.width * 0.36f
+            val bulbRadius = size.width * 0.42f
             val centerX = size.width / 2f
             val centerY = size.height - bulbRadius
             val outline = Path()
