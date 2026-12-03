@@ -15,7 +15,7 @@ import androidx.compose.ui.text.TextLayoutResult
  * with its own entries.
  */
 internal val LocalParagraphSelection =
-    staticCompositionLocalOf<((TextLayoutResult, Offset) -> Unit)?> { null }
+    staticCompositionLocalOf<((Int, TextLayoutResult, Offset) -> Unit)?> { null }
 
 internal fun Modifier.longPressSelection(
     text: String,

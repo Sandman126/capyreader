@@ -52,6 +52,8 @@ import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -259,15 +261,20 @@ fun TextElement(
     val links = remember(linearText) { linearText.links }
     val haptics = LocalHapticFeedback.current
     val paragraphSelection = LocalParagraphSelection.current
+    val textSelection = LocalTextSelection.current
+    val paragraphIndex = LocalParagraphIndex.current
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-
+    var windowTopLeft by remember { mutableStateOf(Offset.Zero) }
     BidiLayoutDirection(paragraph = linearText.text) {
+      Box(modifier = modifier) {
         Text(
             text = annotated,
             softWrap = softWrap,
             inlineContent = inlineContent,
             onTextLayout = { layout = it },
-            modifier = modifier
+            modifier = Modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { windowTopLeft = it.positionInWindow() }
                 .longPressSelection(
                     text = linearText.text,
                     enabled = paragraphSelection != null,
@@ -280,7 +287,7 @@ fun TextElement(
                         // A long press on a link is the link menu, not the text menu.
                         if (link == null) {
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            paragraphSelection?.invoke(layoutResult, position)
+                            paragraphSelection?.invoke(paragraphIndex, layoutResult, position)
                         }
                     }
                 }
@@ -299,6 +306,18 @@ fun TextElement(
                 },
             ),
         )
+
+        val layoutResult = layout
+
+        if (textSelection != null && layoutResult != null) {
+            TextSelectionOverlay(
+                state = textSelection,
+                paragraph = paragraphIndex,
+                layout = layoutResult,
+                windowTopLeft = windowTopLeft,
+            )
+        }
+      }
     }
 }
 

@@ -35,7 +35,6 @@ import com.capyreader.app.translate.DictionaryEntry
 import com.capyreader.app.translate.LocalArticleTranslation
 import com.capyreader.app.translate.ObsidianEntry
 import com.capyreader.app.translate.ObsidianNoteWriter
-import com.capyreader.app.translate.SelectionActionBar
 import com.capyreader.app.translate.TranslationResultSheet
 import com.capyreader.app.translate.TranslationProgress
 import com.capyreader.app.translate.YoudaoDictionary
@@ -70,13 +69,6 @@ fun ArticleReaderContent(
     val isTranslationAvailable by appPreferences.translationOptions.enabled.asState()
     val scope = rememberCoroutineScope()
     var selection by remember { mutableStateOf<SelectionTranslation?>(null) }
-    var selectedText by remember { mutableStateOf<String?>(null) }
-    val articlePlainText = remember(flattened) {
-        flattened?.elements.orEmpty()
-            .mapNotNull { element -> element.translatableText() ?: (element as? LinearText)?.text }
-            .joinToString(separator = "\n\n")
-            .trim()
-    }
 
     val translateSelection: ((String) -> Unit)? = if (translation != null && isTranslationAvailable) {
         { text ->
@@ -108,18 +100,24 @@ fun ArticleReaderContent(
     }
 
     // The platform menu is an Android ActionMode, so the phone's maker is free to put its own
-    // entries in front of ours. The toolbar is hidden and the menu is drawn here instead.
-    val paragraphSelection: (TextLayoutResult, Offset) -> Unit = { layoutResult, position ->
+    // entries in front of ours. The selection, its handles and its menu are all drawn here.
+    val selectionState = remember(translateSelection) { TextSelectionState(onTranslate = translateSelection) }
+
+    val paragraphSelection: (Int, TextLayoutResult, Offset) -> Unit = { paragraphIndex, layoutResult, position ->
         val paragraph = layoutResult.layoutInput.text.text
         val range = wordRangeAt(text = paragraph, offset = layoutResult.getOffsetForPosition(position))
 
-        selectedText = range
-            ?.let { paragraph.substring(it.first, it.last + 1).trim() }
-            ?.takeIf { it.isNotEmpty() }
-
+        if (range == null) {
+            selectionState.clear()
+        } else {
+            selectionState.select(paragraphIndex, paragraph, range)
+        }
     }
 
-    CompositionLocalProvider(LocalParagraphSelection provides paragraphSelection) {
+    CompositionLocalProvider(
+        LocalParagraphSelection provides paragraphSelection,
+        LocalTextSelection provides selectionState,
+    ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = modifier.fillMaxWidth(),
@@ -180,15 +178,6 @@ fun ArticleReaderContent(
                 }
             }
         }
-
-    selectedText?.let { text ->
-        SelectionActionBar(
-            selectedText = text,
-            onTranslate = translateSelection,
-            onSelectAll = { selectedText = articlePlainText },
-            onDismiss = { selectedText = null },
-        )
-    }
 
     selection?.let { state ->
         TranslationResultSheet(
