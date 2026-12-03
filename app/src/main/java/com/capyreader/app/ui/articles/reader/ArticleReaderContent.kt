@@ -106,7 +106,8 @@ fun ArticleReaderContent(
 
     val paragraphSelection: (Int, TextLayoutResult, Offset) -> Unit = { paragraphIndex, layoutResult, position ->
         val paragraph = layoutResult.layoutInput.text.text
-        val range = wordRangeAt(text = paragraph, offset = layoutResult.getOffsetForPosition(position))
+        val offset = layoutResult.getOffsetForPosition(position)
+        val range = wordRangeAt(text = paragraph, offset = offset)
 
         if (range == null) {
             selectionState.clear()

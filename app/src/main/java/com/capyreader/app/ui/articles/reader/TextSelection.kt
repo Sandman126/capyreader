@@ -221,6 +221,7 @@ internal fun TextSelectionOverlay(
 
     val start = trimmed.first.coerceIn(0, lastIndex)
     val end = trimmed.last.coerceIn(start, lastIndex)
+
     val color = MaterialTheme.colorScheme.primary
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -263,15 +264,15 @@ internal fun TextSelectionOverlay(
     val endLine = layout.getLineForOffset(end)
 
     SelectionHandle(
-        x = layout.getHorizontalPosition(start, true),
+        x = layout.getBoundingBox(start).left,
         y = layout.getLineBottom(startLine),
         textCoordinates = textCoordinates,
         onMoved = { point -> state.dragStart(layout, layout.getOffsetForPosition(point)) },
     )
 
     SelectionHandle(
-        // The trailing handle sits on the right edge of the last character, where the
-        // highlight stops, not on the left edge of the character itself.
+        // The drops sit on the outer edges of the characters the selection runs
+        // between, exactly where the highlight stops.
         x = min(layout.getBoundingBox(end).right, layout.size.width.toFloat()),
         y = layout.getLineBottom(endLine),
         textCoordinates = textCoordinates,
@@ -306,7 +307,7 @@ private fun SelectionHandle(
                 // The drop's point sits on the character: the canvas hangs below the line.
                 IntOffset(
                     (x - touch / 2).roundToInt(),
-                    (y - with(density) { 14.dp.toPx() }).roundToInt(),
+                    (y - with(density) { 4.dp.toPx() }).roundToInt(),
                 )
             }
             .size(with(density) { 56.dp })
