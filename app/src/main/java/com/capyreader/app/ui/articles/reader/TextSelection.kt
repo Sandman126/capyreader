@@ -5,7 +5,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -23,7 +24,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -34,7 +34,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -42,6 +44,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
@@ -49,20 +52,43 @@ import androidx.compose.ui.window.PopupProperties
 import com.capyreader.app.R
 import com.capyreader.app.translate.searchWeb
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** The paragraph a [TextSelection] belongs to, so only that paragraph draws handles. */
+/** The element index of the paragraph being drawn, used for reading-position anchors. */
 internal val LocalParagraphIndex = staticCompositionLocalOf { -1 }
 
 internal val LocalTextSelection = staticCompositionLocalOf<TextSelectionState?> { null }
 
+/**
+ * [owner] is the layout of the very Text that holds the selection: a paragraph index is
+ * not unique (a list item renders several texts under the same element index), and two
+ * of them drawing the same range put the menu over the wrong text.
+ */
 internal data class TextSelection(
-    val paragraph: Int,
+    val owner: Any,
     val range: IntRange,
     val source: String,
 ) {
+    /** The range without the spaces and line breaks the finger happened to end on. */
+    val trimmed: IntRange
+        get() {
+            var first = range.first.coerceIn(0, source.lastIndex)
+            var last = range.last.coerceIn(first, source.lastIndex)
+
+            while (first <= last && source[first].isWhitespace()) {
+                first += 1
+            }
+
+            while (last >= first && source[last].isWhitespace()) {
+                last -= 1
+            }
+
+            return first..last
+        }
+
     val text: String
-        get() = source.substring(range.first, range.last + 1)
+        get() = source.substring(trimmed.first, trimmed.last + 1)
 }
 
 /**
@@ -77,22 +103,50 @@ internal class TextSelectionState(
     var selection by mutableStateOf<TextSelection?>(null)
         private set
 
+    // The range the long press settled on: dragging afterwards moves only the far end.
+    private var anchorStart = 0
+    private var anchorEnd = 0
+
     val canTranslate: Boolean
         get() = onTranslate != null
 
-    fun select(paragraph: Int, source: String, range: IntRange) {
-        selection = TextSelection(paragraph = paragraph, range = range, source = source)
+    fun select(owner: Any, source: String, range: IntRange) {
+        anchorStart = range.first
+        anchorEnd = range.last
+        selection = TextSelection(owner = owner, range = range, source = source)
     }
 
-    fun update(paragraph: Int, range: IntRange) {
-        val current = selection ?: return
-        val lastIndex = current.source.lastIndex
-
-        if (current.paragraph != paragraph || range.isEmpty() || range.last > lastIndex) {
-            return
+    /** The finger has not been lifted since the long press: grow the selection to [offset]. */
+    fun extend(owner: Any, offset: Int) {
+        val current = selection?.takeIf { it.owner === owner } ?: return
+        val target = offset.coerceIn(0, current.source.lastIndex)
+        // A finger that has not left the word must not add the space or the line break
+        // that follows it, otherwise the highlight runs to the end of the line.
+        val range = when {
+            target > anchorEnd + 1 -> anchorStart..target
+            target < anchorStart - 1 -> target..anchorEnd
+            else -> anchorStart..anchorEnd
         }
 
         selection = current.copy(range = range)
+    }
+
+    /** A drag of the leading handle, which may be pulled past the other end. */
+    fun dragStart(owner: Any, offset: Int) {
+        val current = selection?.takeIf { it.owner === owner } ?: return
+        val target = offset.coerceIn(0, current.source.lastIndex)
+        val end = current.range.last
+
+        selection = current.copy(range = minOf(target, end)..maxOf(target, end))
+    }
+
+    /** A drag of the trailing handle, which may be pulled past the other end. */
+    fun dragEnd(owner: Any, offset: Int) {
+        val current = selection?.takeIf { it.owner === owner } ?: return
+        val target = offset.coerceIn(0, current.source.lastIndex)
+        val start = current.range.first
+
+        selection = current.copy(range = minOf(target, start)..maxOf(target, start))
     }
 
     fun clear() {
@@ -129,6 +183,8 @@ internal class TextSelectionState(
         val last = current.source.indexOfLast { !it.isWhitespace() }
 
         if (first in 0..last) {
+            anchorStart = first
+            anchorEnd = last
             selection = current.copy(range = first..last)
         }
     }
@@ -141,24 +197,30 @@ internal class TextSelectionState(
 @Composable
 internal fun TextSelectionOverlay(
     state: TextSelectionState,
-    paragraph: Int,
     layout: TextLayoutResult,
     windowTopLeft: Offset,
+    textCoordinates: LayoutCoordinates?,
 ) {
-    val selection = state.selection?.takeIf { it.paragraph == paragraph } ?: return
+    val selection = state.selection?.takeIf { it.owner === layout } ?: return
 
-    DisposableEffect(paragraph) {
+    DisposableEffect(layout) {
         onDispose {
-            if (state.selection?.paragraph == paragraph) {
+            if (state.selection?.owner === layout) {
                 state.clear()
             }
         }
     }
 
     val text = selection.source
+    val trimmed = selection.trimmed
     val lastIndex = max(0, text.length - 1)
-    val start = selection.range.first.coerceIn(0, lastIndex)
-    val end = selection.range.last.coerceIn(start, lastIndex)
+
+    if (trimmed.isEmpty()) {
+        return
+    }
+
+    val start = trimmed.first.coerceIn(0, lastIndex)
+    val end = trimmed.last.coerceIn(start, lastIndex)
     val color = MaterialTheme.colorScheme.primary
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -179,7 +241,7 @@ internal fun TextSelectionOverlay(
                 0f
             }
             val right: Float = if (line == lastLine) {
-                layout.getHorizontalPosition(end, true)
+                min(layout.getBoundingBox(end).right, layout.size.width.toFloat())
             } else {
                 layout.size.width.toFloat()
             }
@@ -195,33 +257,23 @@ internal fun TextSelectionOverlay(
         }
     }
 
+    // Only the paragraph that owns the selection shows handles, and only its own layout
+    // can turn a finger position into a character.
     val startLine = layout.getLineForOffset(start)
     val endLine = layout.getLineForOffset(end)
 
     SelectionHandle(
         x = layout.getHorizontalPosition(start, true),
         y = layout.getLineBottom(startLine),
-        onMoved = { x ->
-            val offset = layout.getOffsetForPosition(Offset(x, layout.getLineBottom(startLine)))
-            val word = wordRangeAt(text = text, offset = offset)
-
-            if (word != null) {
-                state.update(paragraph, word.first.coerceAtMost(end)..end)
-            }
-        },
+        textCoordinates = textCoordinates,
+        onMoved = { point -> state.dragStart(layout, layout.getOffsetForPosition(point)) },
     )
 
     SelectionHandle(
         x = layout.getHorizontalPosition(end, true),
         y = layout.getLineBottom(endLine),
-        onMoved = { x ->
-            val offset = layout.getOffsetForPosition(Offset(x, layout.getLineBottom(endLine)))
-            val word = wordRangeAt(text = text, offset = offset)
-
-            if (word != null) {
-                state.update(paragraph, start..max(word.last, start))
-            }
-        },
+        textCoordinates = textCoordinates,
+        onMoved = { point -> state.dragEnd(layout, layout.getOffsetForPosition(point)) },
     )
 
     SelectionContextBar(
@@ -238,16 +290,13 @@ internal fun TextSelectionOverlay(
 private fun SelectionHandle(
     x: Float,
     y: Float,
-    onMoved: (Float) -> Unit,
+    textCoordinates: LayoutCoordinates?,
+    onMoved: (Offset) -> Unit,
 ) {
     val density = LocalDensity.current
-    val touch = with(density) { 44.dp.toPx() }
+    val touch = with(density) { 56.dp.toPx() }
     val color = MaterialTheme.colorScheme.primary
-    var drag by remember { mutableFloatStateOf(0f) }
-
-    // The handle moves after every update; the accumulated drag has to start over then,
-    // otherwise the pointer would keep adding its old travel.
-    LaunchedEffect(x) { drag = 0f }
+    var handleCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
     Box(
         modifier = Modifier
@@ -255,21 +304,35 @@ private fun SelectionHandle(
                 // The drop's point sits on the character: the canvas hangs below the line.
                 IntOffset(
                     (x - touch / 2).roundToInt(),
-                    (y - with(density) { 4.dp.toPx() }).roundToInt(),
+                    (y - with(density) { 14.dp.toPx() }).roundToInt(),
                 )
             }
-            .size(with(density) { 44.dp })
-            .pointerInput(x, y) {
-                detectDragGestures(
-                    onDragStart = { drag = 0f },
-                    onDrag = { change, amount ->
+            .size(with(density) { 56.dp })
+            .zIndex(1f)
+            .onGloballyPositioned { handleCoordinates = it }
+            .pointerInput(Unit) {
+                // The handle moves under the finger while it is dragged, so every event is
+                // translated through the window instead of counting pixel deltas.
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+
+                    down.consume()
+
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        val handle = handleCoordinates
+                        val text = textCoordinates
+
+                        if (handle != null && text != null) {
+                            onMoved(text.windowToLocal(handle.localToWindow(change.position)))
+                        }
+
                         change.consume()
 
-                        drag += amount.x
-
-                        onMoved(x + drag)
-                    },
-                )
+                        if (change.changedToUpIgnoreConsumed()) break
+                    }
+                }
             },
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -317,6 +380,7 @@ private fun SelectionHandle(
         }
     }
 }
+
 
 @Composable
 private fun SelectionContextBar(

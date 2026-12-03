@@ -6,7 +6,9 @@ import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.text.TextLayoutResult
 
 /**
@@ -17,10 +19,15 @@ import androidx.compose.ui.text.TextLayoutResult
 internal val LocalParagraphSelection =
     staticCompositionLocalOf<((Int, TextLayoutResult, Offset) -> Unit)?> { null }
 
+/** The finger has not been lifted after the long press: grow the selection to this point. */
+internal val LocalParagraphSelectionDrag =
+    staticCompositionLocalOf<((Int, TextLayoutResult, Offset) -> Unit)?> { null }
+
 internal fun Modifier.longPressSelection(
     text: String,
     enabled: Boolean,
     onLongPress: (Offset) -> Unit,
+    onDrag: (Offset) -> Unit = {},
 ): Modifier {
     if (!enabled) return this
 
@@ -30,21 +37,40 @@ internal fun Modifier.longPressSelection(
             val press = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
 
             onLongPress(press.position)
+
+            // Every other Android text view lets the finger keep travelling after the word
+            // is picked; without it the selection can only be changed by the handles.
+            while (true) {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+
+                if (change.positionChanged()) {
+                    onDrag(change.position)
+                }
+
+                change.consume()
+
+                if (change.changedToUpIgnoreConsumed()) break
+            }
         }
     }
 }
 
 private val WORD_SEPARATORS = setOf(
     ' ', '\t', '\n', '\u00a0',
-    '.', ',', ';', ':', '!', '?', '"', '\'', '’', '‘', '“', '”', '«', '»',
-    '(', ')', '[', ']', '{', '}', '<', '>', '—', '–', '-', '_', '/', '\\', '|',
+    '.', ',', ';', ':', '!', '?', '"', '\'', '\u2018', '\u2019', '\u201c', '\u201d', '\u00ab', '\u00bb',
+    '(', ')', '[', ']', '{', '}', '<', '>', '\u3008', '\u3009', '-', '_', '/', '\\', '|',
     '@', '#', '$', '%', '^', '&', '*', '+', '=', '~', '`',
 )
 
+/** Where a Chinese sentence stops; a Chinese "word" is not delimited by spaces. */
+private val SENTENCE_ENDS = setOf(
+    '\u3002', '\uff01', '\uff1f', '\uff1b', '\u2026', '\n', '!', '?', ';',
+)
+
 /**
- * The word around [offset], or the whole paragraph when the character there is CJK:
- * a Chinese "word" is not delimited by spaces, so the paragraph is the smallest unit
- * worth offering.
+ * The range a long press picks: the word around [offset], or the sentence when the
+ * character there is CJK — a whole paragraph is too coarse to translate or copy.
  */
 internal fun wordRangeAt(text: String, offset: Int): IntRange? {
     if (text.isEmpty()) return null
@@ -53,10 +79,7 @@ internal fun wordRangeAt(text: String, offset: Int): IntRange? {
     val char = text[start]
 
     if (char.isCjk()) {
-        val first = text.indexOfFirst { !it.isWhitespace() }
-        val last = text.indexOfLast { !it.isWhitespace() }
-
-        return if (first in 0..last) first..last else null
+        return sentenceRangeAt(text, start)
     }
 
     if (char in WORD_SEPARATORS || char.isWhitespace()) {
@@ -72,6 +95,16 @@ internal fun wordRangeAt(text: String, offset: Int): IntRange? {
     val last = (start until text.length)
         .firstOrNull { text[it] in WORD_SEPARATORS || text[it].isWhitespace() }
         ?.minus(1) ?: (text.length - 1)
+
+    return if (first <= last) first..last else null
+}
+
+private fun sentenceRangeAt(text: String, index: Int): IntRange? {
+    val from = (index downTo 0).firstOrNull { text[it] in SENTENCE_ENDS }?.plus(1) ?: 0
+    val to = (index until text.length).firstOrNull { text[it] in SENTENCE_ENDS } ?: (text.length - 1)
+    val first = (from..to).firstOrNull { !text[it].isWhitespace() } ?: return null
+    // The full stop that ends the sentence is not part of what the reader asks for.
+    val last = (from..to).lastOrNull { !text[it].isWhitespace() && text[it] !in SENTENCE_ENDS } ?: return null
 
     return if (first <= last) first..last else null
 }

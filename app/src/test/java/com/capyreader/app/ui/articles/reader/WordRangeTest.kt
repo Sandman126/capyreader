@@ -65,4 +65,22 @@ class WordRangeTest {
         assertNull(wordRangeAt(text = "  ", offset = 0))
         assertNull(wordRangeAt(text = "---", offset = 1))
     }
+
+    @Test
+    fun picksTheSentenceAroundAChineseOffset() {
+        val text = "第一句话。第二句话。第三句"
+
+        val range = wordRangeAt(text = text, offset = 7)
+
+        assertEquals("第二句话", text.substring(range!!.first, range.last + 1))
+    }
+
+    @Test
+    fun picksTheFirstSentenceWhenPressedInsideIt() {
+        val text = "风停了。雨也停了。"
+
+        val range = wordRangeAt(text = text, offset = 1)
+
+        assertEquals("风停了", text.substring(range!!.first, range.last + 1))
+    }
 }

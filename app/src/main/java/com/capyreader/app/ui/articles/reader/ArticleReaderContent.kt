@@ -111,12 +111,17 @@ fun ArticleReaderContent(
         if (range == null) {
             selectionState.clear()
         } else {
-            selectionState.select(paragraphIndex, paragraph, range)
+            selectionState.select(layoutResult, paragraph, range)
         }
+    }
+
+    val paragraphSelectionDrag: (Int, TextLayoutResult, Offset) -> Unit = { _, layoutResult, position ->
+        selectionState.extend(layoutResult, layoutResult.getOffsetForPosition(position))
     }
 
     CompositionLocalProvider(
         LocalParagraphSelection provides paragraphSelection,
+        LocalParagraphSelectionDrag provides paragraphSelectionDrag,
         LocalTextSelection provides selectionState,
     ) {
             Column(
