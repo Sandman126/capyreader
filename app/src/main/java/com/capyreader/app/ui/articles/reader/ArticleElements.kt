@@ -52,9 +52,6 @@ import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -261,51 +258,15 @@ fun TextElement(
     }
     val links = remember(linearText) { linearText.links }
     val haptics = LocalHapticFeedback.current
-    val paragraphSelection = LocalParagraphSelection.current
-    val paragraphSelectionDrag = LocalParagraphSelectionDrag.current
-    val textSelection = LocalTextSelection.current
-    val paragraphIndex = LocalParagraphIndex.current
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    var windowTopLeft by remember { mutableStateOf(Offset.Zero) }
-    var textCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+
     BidiLayoutDirection(paragraph = linearText.text) {
-      Box(modifier = modifier) {
         Text(
             text = annotated,
             softWrap = softWrap,
             inlineContent = inlineContent,
             onTextLayout = { layout = it },
-            modifier = Modifier
-                .fillMaxWidth()
-                .onGloballyPositioned {
-                    windowTopLeft = it.positionInWindow()
-                    textCoordinates = it
-                }
-                .longPressSelection(
-                    text = linearText.text,
-                    enabled = paragraphSelection != null,
-                    onLongPress = { position ->
-                        val layoutResult = layout
-
-                        if (layoutResult != null) {
-                            val link = if (links.isEmpty()) null else layoutResult.linkAt(position, links)
-
-                            // A long press on a link is the link menu, not the text menu.
-                            if (link == null) {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                paragraphSelection?.invoke(paragraphIndex, layoutResult, position)
-                            }
-                        }
-                    },
-                    onDrag = { position ->
-                        val layoutResult = layout
-
-                        if (layoutResult != null) {
-                            paragraphSelectionDrag?.invoke(paragraphIndex, layoutResult, position)
-                        }
-                    },
-                )
-                .longPressLink(
+            modifier = modifier.longPressLink(
                 enabled = links.isNotEmpty(),
                 linkAt = { position -> layout.linkAt(position, links) },
                 onLongPress = { link ->
@@ -320,18 +281,6 @@ fun TextElement(
                 },
             ),
         )
-
-        val layoutResult = layout
-
-        if (textSelection != null && layoutResult != null) {
-            TextSelectionOverlay(
-                state = textSelection,
-                layout = layoutResult,
-                windowTopLeft = windowTopLeft,
-                textCoordinates = textCoordinates,
-            )
-        }
-      }
     }
 }
 

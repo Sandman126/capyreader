@@ -402,6 +402,7 @@
     <string name="selection_select_all">全選</string>
     <string name="translation_sheet_title">譯文</string>
     <string name="translation_dictionary_title">詞典</string>
+    <string name="translation_disabled">請先在設定中開啟翻譯</string>
     <string name="translation_error">翻譯失敗</string>
     <string name="translation_loading">翻譯中</string>
     <string name="translation_in_progress">正在翻譯內容...</string>

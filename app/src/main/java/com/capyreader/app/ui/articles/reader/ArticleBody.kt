@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -83,15 +82,13 @@ fun ArticleBody(
                             }
                         }
                 ) {
-                    CompositionLocalProvider(LocalParagraphIndex provides index) {
-                        ArticleElement(
-                            element = element,
-                            idToIndex = article.idToIndex,
-                            actions = actions,
-                            allowHorizontalScroll = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
+                    ArticleElement(
+                        element = element,
+                        idToIndex = article.idToIndex,
+                        actions = actions,
+                        allowHorizontalScroll = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
 
                 if (translation != null && sourceText != null) {

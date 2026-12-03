@@ -7,43 +7,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.platform.LocalTextToolbar
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import com.capyreader.app.R
 import com.capyreader.app.common.AudioEnclosure
-import com.capyreader.app.common.asState
-import com.capyreader.app.preferences.AppPreferences
-import com.capyreader.app.translate.DictionaryEntry
 import com.capyreader.app.translate.LocalArticleTranslation
-import com.capyreader.app.translate.SelectionClip
-import com.capyreader.app.translate.buildClipVars
-import com.capyreader.app.translate.ObsidianNoteWriter
-import com.capyreader.app.translate.TranslationResultSheet
 import com.capyreader.app.translate.TranslationProgress
-import com.capyreader.app.translate.YoudaoDictionary
 import com.jocmp.capy.Article
 import com.jocmp.mallet.LinearArticle
-import com.jocmp.mallet.LinearText
-import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
 
 private val MAX_READER_WIDTH = 640.dp
 
@@ -60,185 +41,72 @@ fun ArticleReaderContent(
     onPauseAudio: () -> Unit,
     modifier: Modifier = Modifier,
     onElementPositioned: (index: Int, coordinates: LayoutCoordinates) -> Unit = { _, _ -> },
-    appPreferences: AppPreferences = koinInject(),
 ) {
     val readerStyle = LocalReaderStyle.current
     val audioEnclosures = article.enclosures.filter { it.type.startsWith("audio/") }
     val translation = LocalArticleTranslation.current
-    val obsidianWriter = koinInject<ObsidianNoteWriter>()
-    val youdao = koinInject<YoudaoDictionary>()
-    val isTranslationAvailable by appPreferences.translationOptions.enabled.asState()
-    val scope = rememberCoroutineScope()
-    var selection by remember { mutableStateOf<SelectionTranslation?>(null) }
 
-    val translateSelection: ((String) -> Unit)? = if (translation != null && isTranslationAvailable) {
-        { text ->
-            selection = SelectionTranslation(source = text, isLoading = true)
-
-            // The dictionary answers first: a single word or a short phrase comes from
-            // Youdao and only what it does not know is handed to the AI endpoint.
-            scope.launch {
-                val entry = youdao.lookup(text).getOrNull()
-
-                if (entry != null) {
-                    selection = selection?.copy(dictionary = entry, isLoading = false)
-
-                    return@launch
-                }
-
-                val result = translation.translateNow(text)
-
-                selection = selection?.copy(
-                    dictionary = null,
-                    translation = result.getOrNull(),
-                    error = result.exceptionOrNull()?.message,
-                    isLoading = false,
-                )
-            }
-        }
-    } else {
-        null
-    }
-
-    // The platform menu is an Android ActionMode, so the phone's maker is free to put its own
-    // entries in front of ours. The selection, its handles and its menu are all drawn here.
-    val selectionState = remember(translateSelection) { TextSelectionState(onTranslate = translateSelection) }
-
-    val paragraphSelection: (Int, TextLayoutResult, Offset) -> Unit = { paragraphIndex, layoutResult, position ->
-        val paragraph = layoutResult.layoutInput.text.text
-        val offset = layoutResult.getOffsetForPosition(position)
-        val range = wordRangeAt(text = paragraph, offset = offset)
-
-        if (range == null) {
-            selectionState.clear()
-        } else {
-            selectionState.select(layoutResult, paragraph, range)
-        }
-    }
-
-    val paragraphSelectionDrag: (Int, TextLayoutResult, Offset) -> Unit = { _, layoutResult, position ->
-        selectionState.extend(layoutResult, layoutResult.getOffsetForPosition(position))
-    }
-
-    CompositionLocalProvider(
-        LocalParagraphSelection provides paragraphSelection,
-        LocalParagraphSelectionDrag provides paragraphSelectionDrag,
-        LocalTextSelection provides selectionState,
-    ) {
+    SelectionContainer {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = modifier.fillMaxWidth(),
+        ) {
             Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier
+                    .widthIn(max = MAX_READER_WIDTH)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 32.dp),
             ) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier
-                        .widthIn(max = MAX_READER_WIDTH)
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 32.dp),
-                ) {
-                    ArticleHeader(
+                ArticleHeader(
+                    article = article,
+                    onOpenLink = onOpenExternalLink,
+                )
+
+                audioEnclosures.forEach { enclosure ->
+                    val isCurrentAudio = currentAudioUrl == enclosure.url.toString()
+
+                    AudioEnclosureCard(
                         article = article,
-                        onOpenLink = onOpenExternalLink,
+                        enclosure = enclosure,
+                        isPlaying = isAudioPlaying && isCurrentAudio,
+                        isBuffering = isAudioBuffering && isCurrentAudio,
+                        onPlay = onSelectAudio,
+                        onPause = onPauseAudio,
                     )
+                }
 
-                    audioEnclosures.forEach { enclosure ->
-                        val isCurrentAudio = currentAudioUrl == enclosure.url.toString()
-
-                        AudioEnclosureCard(
-                            article = article,
-                            enclosure = enclosure,
-                            isPlaying = isAudioPlaying && isCurrentAudio,
-                            isBuffering = isAudioBuffering && isCurrentAudio,
-                            onPlay = onSelectAudio,
-                            onPause = onPauseAudio,
+                if (flattened != null) {
+                    ProvideTextStyle(
+                        readerStyle.bodyTextStyle.copy(color = MaterialTheme.colorScheme.onSurface)
+                    ) {
+                        ArticleBody(
+                            article = flattened,
+                            actions = actions,
+                            onElementPositioned = onElementPositioned,
                         )
                     }
 
-                    if (flattened != null) {
-                        ProvideTextStyle(
-                            readerStyle.bodyTextStyle.copy(color = MaterialTheme.colorScheme.onSurface)
-                        ) {
-                            ArticleBody(
-                                article = flattened,
-                                actions = actions,
-                                onElementPositioned = onElementPositioned,
-                            )
-                        }
-
-                        if (flattened.truncated != null) {
-                            TruncationNotice(onOpenLink = onOpenExternalLink)
-                        }
-
-                        // The end of the text is where the reader notices that the rest is
-                        // still being translated, so the spinner belongs under the last line.
-                        if (translation != null) {
-                            TranslationProgress(
-                                translation = translation,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 8.dp),
-                            )
-                        }
+                    if (flattened.truncated != null) {
+                        TruncationNotice(onOpenLink = onOpenExternalLink)
                     }
 
-                    Spacer(Modifier.height(80.dp))
+                    // The end of the text is where the reader notices that the rest is
+                    // still being translated, so the spinner belongs under the last line.
+                    if (translation != null) {
+                        TranslationProgress(
+                            translation = translation,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp),
+                        )
+                    }
                 }
+
+                Spacer(Modifier.height(80.dp))
             }
         }
-
-    selection?.let { state ->
-        TranslationResultSheet(
-            source = state.source,
-            translation = state.translation,
-            error = state.error,
-            isLoading = state.isLoading,
-            dictionary = state.dictionary,
-            obsidianMessage = state.obsidianMessageRes?.let { stringResource(it) },
-            onAddToObsidian = {
-                scope.launch {
-                    val messageRes = if (!obsidianWriter.isConfigured()) {
-                        R.string.translation_obsidian_not_configured
-                    } else {
-                        obsidianWriter.append(
-                            buildClipVars(
-                                SelectionClip(
-                                    text = state.source,
-                                    translation = clipTranslation(state),
-                                    dictionary = state.dictionary,
-                                    pageTitle = article.title,
-                                    pageUrl = article.url?.toString().orEmpty(),
-                                )
-                            )
-                        ).fold(
-                            onSuccess = { R.string.translation_obsidian_saved },
-                            onFailure = { R.string.translation_obsidian_error },
-                        )
-                    }
-
-                    selection = selection?.copy(obsidianMessageRes = messageRes)
-                }
-            },
-            onDismiss = { selection = null },
-        )
     }
-}
-
-private data class SelectionTranslation(
-    val source: String,
-    val translation: String? = null,
-    val error: String? = null,
-    val isLoading: Boolean = false,
-    val dictionary: DictionaryEntry? = null,
-    val obsidianMessageRes: Int? = null,
-)
-/**
- * A word the dictionary answered never reaches the translation endpoint, so the note
- * would quote nothing. Fall back to the first Chinese sense of the entry.
- */
-private fun clipTranslation(state: SelectionTranslation): String {
-    val translated = state.translation?.trim().orEmpty()
-
-    return translated.ifEmpty { state.dictionary?.senses?.firstOrNull()?.trim().orEmpty() }
 }
 
 @Composable

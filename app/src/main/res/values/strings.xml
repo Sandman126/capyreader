@@ -429,6 +429,7 @@
     <string name="selection_select_all">Select all</string>
     <string name="translation_sheet_title">Translation</string>
     <string name="translation_dictionary_title">Dictionary</string>
+    <string name="translation_disabled">Turn on translation in Settings first</string>
     <string name="translation_error">Translation failed</string>
     <string name="translation_loading">Translating</string>
     <string name="translation_in_progress">Translating the article...</string>

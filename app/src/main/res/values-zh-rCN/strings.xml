@@ -419,6 +419,7 @@
     <string name="selection_select_all">全选</string>
     <string name="translation_sheet_title">译文</string>
     <string name="translation_dictionary_title">词典</string>
+    <string name="translation_disabled">请先在设置中打开翻译</string>
     <string name="translation_error">翻译失败</string>
     <string name="translation_loading">翻译中</string>
     <string name="translation_in_progress">正在翻译内容...</string>

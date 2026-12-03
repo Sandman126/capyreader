@@ -69,6 +69,22 @@
         </activity>
 
         <activity
+            android:name=".TranslateSelectionActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:finishOnTaskLaunch="true"
+            android:noHistory="true"
+            android:theme="@style/Theme.CapyReader.Translucent">
+            <intent-filter
+                android:label="@string/translation_action_title"
+                android:priority="1000">
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <activity
             android:name=".OpenArticleInBrowserActivity"
             android:exported="false"
             android:noHistory="true"
