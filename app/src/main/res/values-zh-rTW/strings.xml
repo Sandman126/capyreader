@@ -389,11 +389,11 @@
     <string name="settings_obsidian_folder_title">筆記庫資料夾</string>
     <string name="settings_obsidian_folder_hint">接收筆記的 Obsidian 筆記庫資料夾</string>
     <string name="settings_obsidian_note_path_title">筆記路徑</string>
-    <string name="settings_obsidian_note_path_hint">相對於筆記庫資料夾，可用佔位符：{{date}}、{{time}}</string>
+    <string name="settings_obsidian_note_path_hint">相對於筆記庫的路徑。可用變數：{{title}}，{{slug}}，{{date}}，{{time}}，{{datetime}}</string>
     <string name="settings_obsidian_prompt_title">Obsidian 提示詞</string>
     <string name="settings_obsidian_prompt_hint">把這段內容整理成筆記正文</string>
     <string name="settings_obsidian_template_title">筆記範本</string>
-    <string name="settings_obsidian_template_hint">可用佔位符：{{title}}、{{pageTitle}}、{{slug}}、{{author}}、{{url}}、{{source}}、{{host}}、{{feed}}、{{date}}、{{time}}、{{datetime}}、{{description}}、{{source_text}}、{{translation}}、{{dictionary}}、{{phonetic}}、{{senses}}、{{phrases}}、{{note}}</string>
+    <string name="settings_obsidian_template_hint">可用變數：{{title}}，{{source}}，{{translation}}，{{dict}}，{{desc}}，{{phonetic}}，{{senses}}，{{phrases}}，{{url}}，{{host}}，{{pageTitle}}，{{pageUrl}}，{{youdao}}，{{date}}，{{time}}，{{datetime}}，{{lang}}，{{slug}}，{{note}}</string>
     <string name="translation_toggle_off">翻譯本頁</string>
     <string name="translation_toggle_on">停止翻譯</string>
     <string name="translation_action_title">翻譯</string>

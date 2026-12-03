@@ -416,11 +416,11 @@
     <string name="settings_obsidian_folder_title">Vault folder</string>
     <string name="settings_obsidian_folder_hint">Folder in your Obsidian vault that receives the notes</string>
     <string name="settings_obsidian_note_path_title">Note path</string>
-    <string name="settings_obsidian_note_path_hint">Relative to the vault folder. Placeholders: {{date}}, {{time}}</string>
+    <string name="settings_obsidian_note_path_hint">Relative to the vault folder. Placeholders: {{title}}, {{slug}}, {{date}}, {{time}}, {{datetime}}</string>
     <string name="settings_obsidian_prompt_title">Obsidian prompt</string>
     <string name="settings_obsidian_prompt_hint">Turns the passage into the note body</string>
     <string name="settings_obsidian_template_title">Note template</string>
-    <string name="settings_obsidian_template_hint">Placeholders: {{title}}, {{pageTitle}}, {{slug}}, {{author}}, {{url}}, {{source}}, {{host}}, {{feed}}, {{date}}, {{time}}, {{datetime}}, {{description}}, {{source_text}}, {{translation}}, {{dictionary}}, {{phonetic}}, {{senses}}, {{phrases}}, {{note}}</string>
+    <string name="settings_obsidian_template_hint">Placeholders: {{title}}, {{source}}, {{translation}}, {{dict}}, {{desc}}, {{phonetic}}, {{senses}}, {{phrases}}, {{url}}, {{host}}, {{pageTitle}}, {{pageUrl}}, {{youdao}}, {{date}}, {{time}}, {{datetime}}, {{lang}}, {{slug}}, {{note}}</string>
     <string name="translation_toggle_off">Translate this page</string>
     <string name="translation_toggle_on">Stop translating</string>
     <string name="translation_action_title">Translate</string>

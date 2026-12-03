@@ -34,49 +34,43 @@ object TranslationDefaults {
 4. 只输出 Markdown 正文，不要代码块包裹，不要额外说明。"""
 
     /**
-     * Modelled on the Gloss clipper: frontmatter first, then a heading, the passage, the
-     * translation and the dictionary entry. Missing parts collapse to an empty line.
+     * Modelled on the Gloss clipper: the same properties, the same body, and the same
+     * variables, so a template can be copied between the two without edits.
      */
     const val TEMPLATE = """---
 title: "{{title}}"
-description: "{{description}}"
-source: {{source}}
-author: "{{author}}"
-feed: "{{feed}}"
+description: {{desc}}
+source: {{url}}
 clipped: {{datetime}}
 tags:
-  - translation
+  - clipping
 ---
 
-## {{title}}
+## {{source}}
 
-> {{source_text}}
+> {{translation}}
 
-{{translation}}
+{{dict}}"""
 
-{{dictionary}}
-
-{{note}}"""
-
+    /** Shown in the settings hint, in the order a note usually uses them. */
     val TEMPLATE_PLACEHOLDERS = listOf(
         "{{title}}",
-        "{{pageTitle}}",
-        "{{slug}}",
-        "{{author}}",
-        "{{url}}",
         "{{source}}",
-        "{{host}}",
-        "{{feed}}",
-        "{{date}}",
-        "{{time}}",
-        "{{datetime}}",
-        "{{description}}",
-        "{{source_text}}",
         "{{translation}}",
-        "{{dictionary}}",
+        "{{dict}}",
+        "{{desc}}",
         "{{phonetic}}",
         "{{senses}}",
         "{{phrases}}",
-        "{{note}}",
+        "{{url}}",
+        "{{host}}",
+        "{{pageTitle}}",
+        "{{pageUrl}}",
+        "{{youdao}}",
+        "{{date}}",
+        "{{time}}",
+        "{{datetime}}",
+        "{{lang}}",
+        "{{slug}}",
     )
 }

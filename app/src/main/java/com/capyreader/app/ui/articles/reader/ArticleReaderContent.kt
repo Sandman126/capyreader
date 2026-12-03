@@ -33,7 +33,8 @@ import com.capyreader.app.common.asState
 import com.capyreader.app.preferences.AppPreferences
 import com.capyreader.app.translate.DictionaryEntry
 import com.capyreader.app.translate.LocalArticleTranslation
-import com.capyreader.app.translate.ObsidianEntry
+import com.capyreader.app.translate.SelectionClip
+import com.capyreader.app.translate.buildClipVars
 import com.capyreader.app.translate.ObsidianNoteWriter
 import com.capyreader.app.translate.TranslationResultSheet
 import com.capyreader.app.translate.TranslationProgress
@@ -193,23 +194,14 @@ fun ArticleReaderContent(
                         R.string.translation_obsidian_not_configured
                     } else {
                         obsidianWriter.append(
-                            ObsidianEntry(
-                                title = article.title,
-                                author = article.author.orEmpty(),
-                                url = article.url?.toString().orEmpty(),
-                                feed = article.feedName,
-                                sourceText = state.source,
-                                translation = state.translation.orEmpty(),
-                                dictionary = state.dictionary?.toMarkdown().orEmpty(),
-                                phonetic = state.dictionary?.phonetic.orEmpty(),
-                                senses = state.dictionary?.senses.orEmpty()
-                                    .joinToString(separator = "\n") { "- $it" },
-                                phrases = state.dictionary?.phrases.orEmpty()
-                                    .joinToString(separator = "\n") { "- ${it.text} ${it.translation}".trim() },
-                                description = state.dictionary?.let { entry ->
-                                    (listOfNotNull(entry.phonetic) + entry.senses)
-                                        .joinToString(separator = " ")
-                                }.orEmpty(),
+                            buildClipVars(
+                                SelectionClip(
+                                    text = state.source,
+                                    translation = state.translation.orEmpty(),
+                                    dictionary = state.dictionary,
+                                    pageTitle = article.title,
+                                    pageUrl = article.url?.toString().orEmpty(),
+                                )
                             )
                         ).fold(
                             onSuccess = { R.string.translation_obsidian_saved },
