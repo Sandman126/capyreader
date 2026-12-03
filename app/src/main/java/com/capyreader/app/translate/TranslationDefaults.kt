@@ -33,33 +33,50 @@ object TranslationDefaults {
 3. 专有名词、数字、代码和链接保持原样。
 4. 只输出 Markdown 正文，不要代码块包裹，不要额外说明。"""
 
+    /**
+     * Modelled on the Gloss clipper: frontmatter first, then a heading, the passage, the
+     * translation and the dictionary entry. Missing parts collapse to an empty line.
+     */
     const val TEMPLATE = """---
 title: "{{title}}"
+description: "{{description}}"
+source: {{source}}
 author: "{{author}}"
-source: "{{url}}"
 feed: "{{feed}}"
-created: {{date}} {{time}}
+clipped: {{datetime}}
 tags:
   - translation
 ---
 
-{{note}}
-
----
+## {{title}}
 
 > {{source_text}}
 
-— 来自 [{{title}}]({{url}})"""
+{{translation}}
+
+{{dictionary}}
+
+{{note}}"""
 
     val TEMPLATE_PLACEHOLDERS = listOf(
         "{{title}}",
+        "{{pageTitle}}",
+        "{{slug}}",
         "{{author}}",
         "{{url}}",
+        "{{source}}",
+        "{{host}}",
         "{{feed}}",
         "{{date}}",
         "{{time}}",
-        "{{note}}",
+        "{{datetime}}",
+        "{{description}}",
         "{{source_text}}",
         "{{translation}}",
+        "{{dictionary}}",
+        "{{phonetic}}",
+        "{{senses}}",
+        "{{phrases}}",
+        "{{note}}",
     )
 }

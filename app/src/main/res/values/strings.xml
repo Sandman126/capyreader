@@ -420,7 +420,7 @@
     <string name="settings_obsidian_prompt_title">Obsidian prompt</string>
     <string name="settings_obsidian_prompt_hint">Turns the passage into the note body</string>
     <string name="settings_obsidian_template_title">Note template</string>
-    <string name="settings_obsidian_template_hint">Placeholders: {{title}}, {{author}}, {{url}}, {{feed}}, {{date}}, {{time}}, {{source_text}}, {{translation}}</string>
+    <string name="settings_obsidian_template_hint">Placeholders: {{title}}, {{pageTitle}}, {{slug}}, {{author}}, {{url}}, {{source}}, {{host}}, {{feed}}, {{date}}, {{time}}, {{datetime}}, {{description}}, {{source_text}}, {{translation}}, {{dictionary}}, {{phonetic}}, {{senses}}, {{phrases}}, {{note}}</string>
     <string name="translation_toggle_off">Translate this page</string>
     <string name="translation_toggle_on">Stop translating</string>
     <string name="translation_action_title">Translate</string>

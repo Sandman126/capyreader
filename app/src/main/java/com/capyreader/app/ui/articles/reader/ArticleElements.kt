@@ -258,6 +258,7 @@ fun TextElement(
     }
     val links = remember(linearText) { linearText.links }
     val haptics = LocalHapticFeedback.current
+    val paragraphSelection = LocalParagraphSelection.current
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
 
     BidiLayoutDirection(paragraph = linearText.text) {
@@ -266,7 +267,24 @@ fun TextElement(
             softWrap = softWrap,
             inlineContent = inlineContent,
             onTextLayout = { layout = it },
-            modifier = modifier.longPressLink(
+            modifier = modifier
+                .longPressSelection(
+                    text = linearText.text,
+                    enabled = paragraphSelection != null,
+                ) { position ->
+                    val layoutResult = layout
+
+                    if (layoutResult != null) {
+                        val link = if (links.isEmpty()) null else layoutResult.linkAt(position, links)
+
+                        // A long press on a link is the link menu, not the text menu.
+                        if (link == null) {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            paragraphSelection?.invoke(layoutResult, position)
+                        }
+                    }
+                }
+                .longPressLink(
                 enabled = links.isNotEmpty(),
                 linkAt = { position -> layout.linkAt(position, links) },
                 onLongPress = { link ->

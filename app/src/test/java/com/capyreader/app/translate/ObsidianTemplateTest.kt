@@ -45,4 +45,44 @@ class ObsidianTemplateTest {
 
         assertEquals("- 要点\n\n## 译文\n\n你好，世界", note)
     }
+
+    @Test
+    fun `fills the clipper variables the same way the gloss notes do`() {
+        val entry = ObsidianEntry(
+            title = "Much Ado About Nothing",
+            author = "Shakespeare",
+            url = "https://example.com/much",
+            feed = "Books",
+            sourceText = "much",
+            translation = "许多",
+            phonetic = "英 [mʌtʃ] 美 [mʌtʃ]",
+            senses = "- pron. 许多",
+            phrases = "- much as 尽管",
+            description = "英 [mʌtʃ] 美 [mʌtʃ] - pron. 许多",
+        )
+
+        val note = renderNoteTemplate(
+            template = "{{source}}|{{host}}|{{pageTitle}}|{{slug}}|{{description}}|{{phonetic}}|" +
+                "{{senses}}|{{phrases}}|{{datetime}}|{{source_text}}",
+            entry = entry,
+            date = LocalDate.of(2026, 12, 3),
+            time = LocalTime.of(11, 30),
+        )
+
+        assertEquals(
+            "https://example.com/much|example.com|Much Ado About Nothing|much-ado-about-nothing|" +
+                "英 [mʌtʃ] 美 [mʌtʃ] - pron. 许多|英 [mʌtʃ] 美 [mʌtʃ]|- pron. 许多|- much as 尽管|" +
+                "2026-12-03 11:30|much",
+            note,
+        )
+    }
+
+    @Test
+    fun `leaves the description empty when there is no dictionary entry`() {
+        val entry = ObsidianEntry(sourceText = "much", translation = "许多")
+
+        val note = renderNoteTemplate("{{description}}", entry = entry)
+
+        assertEquals("许多", note)
+    }
 }

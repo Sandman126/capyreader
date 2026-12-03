@@ -6,6 +6,7 @@ import android.provider.DocumentsContract
 import com.capyreader.app.preferences.AppPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.net.URI
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -23,6 +24,10 @@ data class ObsidianEntry(
     val translation: String = "",
     val note: String = "",
     val dictionary: String = "",
+    val phonetic: String = "",
+    val senses: String = "",
+    val phrases: String = "",
+    val description: String = "",
 )
 
 /**
@@ -159,15 +164,42 @@ internal fun renderNoteTemplate(
     date: LocalDate = LocalDate.now(),
     time: LocalTime = LocalTime.now(),
 ): String {
-    return template
-        .replace("{{title}}", entry.title)
-        .replace("{{author}}", entry.author)
-        .replace("{{url}}", entry.url)
-        .replace("{{feed}}", entry.feed)
-        .replace("{{date}}", date.format(DateTimeFormatter.ISO_LOCAL_DATE))
-        .replace("{{time}}", time.format(DateTimeFormatter.ofPattern("HH:mm")))
-        .replace("{{source_text}}", entry.sourceText)
-        .replace("{{note}}", entry.note)
-        .replace("{{dict}}", entry.dictionary)
-        .replace("{{translation}}", entry.translation)
+    val host = runCatching { URI(entry.url).host }.getOrNull().orEmpty()
+    val dateText = date.format(DateTimeFormatter.ISO_LOCAL_DATE)
+    val timeText = time.format(DateTimeFormatter.ofPattern("HH:mm"))
+    val values = mapOf(
+        "{{title}}" to entry.title,
+        "{{pageTitle}}" to entry.title,
+        "{{slug}}" to slugify(entry.title),
+        "{{author}}" to entry.author,
+        "{{url}}" to entry.url,
+        "{{source}}" to entry.url,
+        "{{host}}" to host,
+        "{{feed}}" to entry.feed,
+        "{{date}}" to dateText,
+        "{{time}}" to timeText,
+        "{{datetime}}" to "$dateText $timeText",
+        "{{source_text}}" to entry.sourceText,
+        "{{translation}}" to entry.translation,
+        "{{description}}" to entry.description.ifBlank { entry.translation },
+        "{{dictionary}}" to entry.dictionary,
+        "{{dict}}" to entry.dictionary,
+        "{{phonetic}}" to entry.phonetic,
+        "{{senses}}" to entry.senses,
+        "{{phrases}}" to entry.phrases,
+        "{{note}}" to entry.note,
+    )
+
+    // Longest keys first so `{{source_text}}` is never eaten by `{{source}}`.
+    return values.keys
+        .sortedByDescending { it.length }
+        .fold(template) { text, key -> text.replace(key, values.getValue(key)) }
 }
+
+internal fun slugify(title: String): String = title
+    .trim()
+    .map { if (it.isLetterOrDigit()) it else '-' }
+    .joinToString("")
+    .replace(Regex("-+"), "-")
+    .trim('-')
+    .lowercase()

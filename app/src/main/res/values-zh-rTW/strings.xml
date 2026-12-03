@@ -393,7 +393,7 @@
     <string name="settings_obsidian_prompt_title">Obsidian 提示詞</string>
     <string name="settings_obsidian_prompt_hint">把這段內容整理成筆記正文</string>
     <string name="settings_obsidian_template_title">筆記範本</string>
-    <string name="settings_obsidian_template_hint">可用佔位符：{{title}}、{{author}}、{{url}}、{{feed}}、{{date}}、{{time}}、{{source_text}}、{{translation}}</string>
+    <string name="settings_obsidian_template_hint">可用佔位符：{{title}}、{{pageTitle}}、{{slug}}、{{author}}、{{url}}、{{source}}、{{host}}、{{feed}}、{{date}}、{{time}}、{{datetime}}、{{description}}、{{source_text}}、{{translation}}、{{dictionary}}、{{phonetic}}、{{senses}}、{{phrases}}、{{note}}</string>
     <string name="translation_toggle_off">翻譯本頁</string>
     <string name="translation_toggle_on">停止翻譯</string>
     <string name="translation_action_title">翻譯</string>
