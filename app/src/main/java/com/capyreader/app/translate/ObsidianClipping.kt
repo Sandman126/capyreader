@@ -82,7 +82,7 @@ internal fun youdaoResultURL(word: String, lang: String = SelectionClip.DEFAULT_
 }
 
 /** Caught by the template renderer; unknown `{{names}}` are left alone on purpose. */
-private val PLACEHOLDER = Regex("\\{\\{\\s*([A-Za-z0-9_]+)\\s*}}")
+private val PLACEHOLDER = Regex("\\{\\{\\s*([A-Za-z0-9_]+)\\s*\\}\\}")
 
 internal fun renderNoteTemplate(template: String, vars: Map<String, String>): String =
     PLACEHOLDER.replace(template) { match ->

@@ -197,7 +197,7 @@ fun ArticleReaderContent(
                             buildClipVars(
                                 SelectionClip(
                                     text = state.source,
-                                    translation = state.translation.orEmpty(),
+                                    translation = clipTranslation(state),
                                     dictionary = state.dictionary,
                                     pageTitle = article.title,
                                     pageUrl = article.url?.toString().orEmpty(),
@@ -225,6 +225,15 @@ private data class SelectionTranslation(
     val dictionary: DictionaryEntry? = null,
     val obsidianMessageRes: Int? = null,
 )
+/**
+ * A word the dictionary answered never reaches the translation endpoint, so the note
+ * would quote nothing. Fall back to the first Chinese sense of the entry.
+ */
+private fun clipTranslation(state: SelectionTranslation): String {
+    val translated = state.translation?.trim().orEmpty()
+
+    return translated.ifEmpty { state.dictionary?.senses?.firstOrNull()?.trim().orEmpty() }
+}
 
 @Composable
 private fun TruncationNotice(onOpenLink: () -> Unit) {
