@@ -22,6 +22,7 @@ data class ObsidianEntry(
     val sourceText: String = "",
     val translation: String = "",
     val note: String = "",
+    val dictionary: String = "",
 )
 
 /**
@@ -167,5 +168,6 @@ internal fun renderNoteTemplate(
         .replace("{{time}}", time.format(DateTimeFormatter.ofPattern("HH:mm")))
         .replace("{{source_text}}", entry.sourceText)
         .replace("{{note}}", entry.note)
+        .replace("{{dict}}", entry.dictionary)
         .replace("{{translation}}", entry.translation)
 }

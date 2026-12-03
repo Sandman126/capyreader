@@ -401,6 +401,8 @@
     <string name="settings_translation_close">关闭</string>
     <string name="settings_translation_prompt_title">提示词</string>
     <string name="settings_translation_prompt_hint">每次翻译请求都会发送的系统提示词</string>
+    <string name="settings_translation_selection_prompt_title">选词翻译提示词</string>
+    <string name="settings_translation_selection_prompt_hint">词典里没有该词条时使用这段提示词</string>
     <string name="settings_obsidian_folder_title">笔记库目录</string>
     <string name="settings_obsidian_folder_hint">接收笔记的 Obsidian 笔记库目录</string>
     <string name="settings_obsidian_note_path_title">笔记路径</string>
@@ -416,6 +418,7 @@
     <string name="selection_search">搜索</string>
     <string name="selection_select_all">全选</string>
     <string name="translation_sheet_title">译文</string>
+    <string name="translation_dictionary_title">词典</string>
     <string name="translation_error">翻译失败</string>
     <string name="translation_loading">翻译中</string>
     <string name="translation_in_progress">正在翻译内容...</string>

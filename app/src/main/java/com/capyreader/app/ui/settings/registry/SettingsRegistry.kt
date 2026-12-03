@@ -163,6 +163,7 @@ object SettingsRegistry {
                         Setting.TRANSLATION_API_KEY,
                         Setting.TRANSLATION_MODEL,
                         Setting.TRANSLATION_PROMPT,
+                        Setting.TRANSLATION_SELECTION_PROMPT,
                     ),
                 ),
                 SettingsSection(
@@ -260,6 +261,7 @@ object SettingsRegistry {
             Setting.TRANSLATION_API_KEY -> R.string.settings_translation_api_key_title
             Setting.TRANSLATION_MODEL -> R.string.settings_translation_model_title
             Setting.TRANSLATION_PROMPT -> R.string.settings_translation_prompt_title
+            Setting.TRANSLATION_SELECTION_PROMPT -> R.string.settings_translation_selection_prompt_title
             Setting.OBSIDIAN_FOLDER -> R.string.settings_obsidian_folder_title
             Setting.OBSIDIAN_NOTE_PATH -> R.string.settings_obsidian_note_path_title
             Setting.OBSIDIAN_PROMPT -> R.string.settings_obsidian_prompt_title

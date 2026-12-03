@@ -411,6 +411,8 @@
     <string name="settings_translation_close">Close</string>
     <string name="settings_translation_prompt_title">Prompt</string>
     <string name="settings_translation_prompt_hint">System prompt sent with every translation request</string>
+    <string name="settings_translation_selection_prompt_title">Selection prompt</string>
+    <string name="settings_translation_selection_prompt_hint">Used when the dictionary has no entry for the selected text</string>
     <string name="settings_obsidian_folder_title">Vault folder</string>
     <string name="settings_obsidian_folder_hint">Folder in your Obsidian vault that receives the notes</string>
     <string name="settings_obsidian_note_path_title">Note path</string>
@@ -426,6 +428,7 @@
     <string name="selection_search">Search</string>
     <string name="selection_select_all">Select all</string>
     <string name="translation_sheet_title">Translation</string>
+    <string name="translation_dictionary_title">Dictionary</string>
     <string name="translation_error">Translation failed</string>
     <string name="translation_loading">Translating</string>
     <string name="translation_in_progress">Translating the article...</string>

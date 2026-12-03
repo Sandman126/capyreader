@@ -4,6 +4,8 @@ import android.app.SearchManager
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.MediaPlayer
 import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -17,10 +19,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -280,6 +286,92 @@ private fun clipText(data: ClipData): String? {
 }
 
 /**
+ * The dictionary answer for a looked up word: phonetic, meanings and common phrases, with
+ * the recorded pronunciation when the dictionary has one.
+ */
+@Composable
+fun DictionaryBlock(entry: DictionaryEntry, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            entry.phonetic?.let { phonetic ->
+                Text(
+                    text = phonetic,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            entry.audioURL?.let { url ->
+                IconButton(
+                    onClick = { playDictionaryAudio(context, url) },
+                    modifier = Modifier.size(28.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.VolumeUp,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
+
+        entry.senses.forEach { sense ->
+            Text(text = sense, style = MaterialTheme.typography.bodyMedium)
+        }
+
+        if (entry.phrases.isNotEmpty()) {
+            Spacer(Modifier.height(2.dp))
+
+            entry.phrases.forEach { phrase ->
+                Row {
+                    Text(text = phrase.text, style = MaterialTheme.typography.bodySmall)
+
+                    if (phrase.translation.isNotEmpty()) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = phrase.translation,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Youdao serves a recorded voice as mp3, so the system player is all we need. */
+internal fun playDictionaryAudio(context: Context, url: String) {
+    runCatching {
+        val attributes = AudioAttributes.Builder()
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .build()
+
+        MediaPlayer().apply {
+            setAudioAttributes(attributes)
+            setDataSource(url)
+            setOnPreparedListener { it.start() }
+            setOnCompletionListener { it.release() }
+            setOnErrorListener { player, _, _ ->
+                player.release()
+                true
+            }
+            prepareAsync()
+        }
+    }
+}
+
+/**
  * Result window for a translated selection, with a one tap save into the user's
  * Obsidian vault.
  */
@@ -290,6 +382,7 @@ fun TranslationResultSheet(
     translation: String?,
     error: String?,
     isLoading: Boolean,
+    dictionary: DictionaryEntry? = null,
     obsidianMessage: String?,
     onAddToObsidian: () -> Unit,
     onDismiss: () -> Unit,
@@ -321,6 +414,22 @@ fun TranslationResultSheet(
 
             HorizontalDivider()
 
+            if (dictionary != null) {
+                Text(
+                    text = stringResource(R.string.translation_dictionary_title),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                DictionaryBlock(entry = dictionary)
+            }
+
+            // The dictionary answers first and the endpoint is only asked for what it does
+            // not know, so the two never appear together in practice.
+            if (dictionary != null && (isLoading || error != null || translation != null)) {
+                TranslationDivider()
+            }
+
             when {
                 isLoading -> Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(
@@ -340,13 +449,13 @@ fun TranslationResultSheet(
                     color = MaterialTheme.colorScheme.error,
                 )
 
-                else -> Text(
-                    text = translation.orEmpty(),
+                translation != null -> Text(
+                    text = translation,
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }
 
-            if (translation != null && !isLoading) {
+            if ((translation != null || dictionary != null) && !isLoading) {
                 Spacer(Modifier.height(4.dp))
                 FilledTonalButton(onClick = onAddToObsidian) {
                     Text(text = stringResource(R.string.translation_add_to_obsidian))

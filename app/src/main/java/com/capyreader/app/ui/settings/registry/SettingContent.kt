@@ -61,6 +61,7 @@ import com.capyreader.app.ui.settings.panels.TranslationEnabledRow
 import com.capyreader.app.ui.settings.panels.TranslationEndpointRow
 import com.capyreader.app.ui.settings.panels.TranslationModelRow
 import com.capyreader.app.ui.settings.panels.TranslationPromptRow
+import com.capyreader.app.ui.settings.panels.TranslationSelectionPromptRow
 
 @Composable
 fun SettingContent(
@@ -119,6 +120,7 @@ fun SettingContent(
         Setting.TRANSLATION_API_KEY -> TranslationApiKeyRow()
         Setting.TRANSLATION_MODEL -> TranslationModelRow()
         Setting.TRANSLATION_PROMPT -> TranslationPromptRow()
+        Setting.TRANSLATION_SELECTION_PROMPT -> TranslationSelectionPromptRow()
         Setting.OBSIDIAN_FOLDER -> ObsidianFolderRow()
         Setting.OBSIDIAN_NOTE_PATH -> ObsidianNotePathRow()
         Setting.OBSIDIAN_PROMPT -> ObsidianPromptRow()

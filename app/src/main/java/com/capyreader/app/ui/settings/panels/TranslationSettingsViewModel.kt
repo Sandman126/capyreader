@@ -28,6 +28,9 @@ class TranslationSettingsViewModel(
     var prompt by mutableStateOf(options.prompt.get())
         private set
 
+    var selectionPrompt by mutableStateOf(options.selectionPrompt.get())
+        private set
+
     var obsidianFolder by mutableStateOf(options.obsidianFolder.get())
         private set
 
@@ -97,6 +100,12 @@ class TranslationSettingsViewModel(
         notePath = value
 
         options.obsidianNotePath.set(value)
+    }
+
+    fun updateSelectionPrompt(value: String) {
+        selectionPrompt = value
+
+        options.selectionPrompt.set(value)
     }
 
     fun updateObsidianPrompt(value: String) {

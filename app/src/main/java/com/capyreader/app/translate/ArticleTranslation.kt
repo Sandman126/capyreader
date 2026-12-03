@@ -164,7 +164,7 @@ class ArticleTranslation(
 
     /** Translates one phrase on demand, used by the text selection sheet. */
     suspend fun translateNow(text: String): Result<String> {
-        return service.translate(text).onFailure { error = it.message }
+        return service.translateSelection(text).onFailure { error = it.message }
     }
 
     private suspend fun flush() {

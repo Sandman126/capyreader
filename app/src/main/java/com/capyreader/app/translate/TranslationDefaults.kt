@@ -12,6 +12,17 @@ object TranslationDefaults {
 2. 人名、专有名词、代码、链接和数字保留原文。
 3. 译文通顺自然，符合中文表达习惯。"""
 
+    /**
+     * Used when the selected word or phrase has no dictionary entry. The dictionary comes
+     * first, so this prompt only decides what the endpoint does with the leftover text.
+     */
+    const val SELECTION_PROMPT = """你是词典与翻译助手。用户会选中一个词或一小段文字。
+
+要求：
+1. 先把选中的文字翻译成简体中文，只输出译文本身。
+2. 如果是一个单词，用「词性 + 释义」的简明格式给出，不要展开成长篇解释。
+3. 不要重复原文，不要加 Markdown 标题或代码块。"""
+
     const val NOTE_PATH = "Capy 翻译/{{date}}.md"
 
     const val NOTE_PROMPT = """你是笔记助手。请把下面的原文与译文整理成一条 Obsidian 笔记正文。

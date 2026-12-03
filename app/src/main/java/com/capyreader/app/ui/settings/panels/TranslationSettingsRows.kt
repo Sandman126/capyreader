@@ -91,6 +91,17 @@ fun TranslationPromptRow(viewModel: TranslationSettingsViewModel = koinViewModel
 }
 
 @Composable
+fun TranslationSelectionPromptRow(viewModel: TranslationSettingsViewModel = koinViewModel()) {
+    SettingsTextRow(
+        label = R.string.settings_translation_selection_prompt_title,
+        hint = R.string.settings_translation_selection_prompt_hint,
+        value = viewModel.selectionPrompt,
+        lines = 6,
+        onSave = viewModel::updateSelectionPrompt,
+    )
+}
+
+@Composable
 fun TranslationModelRow(viewModel: TranslationSettingsViewModel = koinViewModel()) {
     var isOpen by remember { mutableStateOf(false) }
 

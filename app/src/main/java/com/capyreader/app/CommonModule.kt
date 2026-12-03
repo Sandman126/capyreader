@@ -10,6 +10,7 @@ import com.capyreader.app.refresher.RefreshScheduler
 import com.capyreader.app.translate.ArticleTranslation
 import com.capyreader.app.translate.ObsidianNoteWriter
 import com.capyreader.app.translate.TranslationService
+import com.capyreader.app.translate.YoudaoDictionary
 import com.jocmp.capy.AccountManager
 import com.jocmp.capy.ClientCertManager
 import com.jocmp.capy.DatabaseProvider
@@ -42,6 +43,7 @@ internal val common = module {
     }
     single { AppPreferences(get()) }
     single { TranslationService(get()) }
+    single { YoudaoDictionary() }
     single { ArticleTranslation(get()) }
     single { ObsidianNoteWriter(androidContext(), get(), get()) }
     single { RefreshScheduler(get(), get()) }

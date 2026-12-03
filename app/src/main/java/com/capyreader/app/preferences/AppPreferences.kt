@@ -256,6 +256,12 @@ class AppPreferences(context: Context) {
                 TranslationDefaults.PROMPT
             )
 
+        val selectionPrompt: Preference<String>
+            get() = preferenceStore.getString(
+                "translation_selection_prompt",
+                TranslationDefaults.SELECTION_PROMPT
+            )
+
         val obsidianFolder: Preference<String>
             get() = preferenceStore.getString("obsidian_folder_uri", "")
 

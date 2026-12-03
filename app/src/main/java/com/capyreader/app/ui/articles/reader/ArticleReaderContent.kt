@@ -34,6 +34,7 @@ import com.capyreader.app.R
 import com.capyreader.app.common.AudioEnclosure
 import com.capyreader.app.common.asState
 import com.capyreader.app.preferences.AppPreferences
+import com.capyreader.app.translate.DictionaryEntry
 import com.capyreader.app.translate.LocalArticleTranslation
 import com.capyreader.app.translate.ObsidianEntry
 import com.capyreader.app.translate.ObsidianNoteWriter
@@ -41,6 +42,7 @@ import com.capyreader.app.translate.TranslationResultSheet
 import com.capyreader.app.translate.TranslationProgress
 import com.capyreader.app.translate.SelectionToolbar
 import com.capyreader.app.translate.SelectionToolbarHost
+import com.capyreader.app.translate.YoudaoDictionary
 import com.capyreader.app.translate.searchWeb
 import com.jocmp.capy.Article
 import com.jocmp.mallet.LinearArticle
@@ -72,6 +74,7 @@ fun ArticleReaderContent(
     val selectionToolbar = remember { SelectionToolbar() }
     val selectionState = remember { SelectionState() }
     val obsidianWriter = koinInject<ObsidianNoteWriter>()
+    val youdao = koinInject<YoudaoDictionary>()
     val isTranslationAvailable by appPreferences.translationOptions.enabled.asState()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -81,10 +84,21 @@ fun ArticleReaderContent(
         { text ->
             selection = SelectionTranslation(source = text, isLoading = true)
 
+            // The dictionary answers first: a single word or a short phrase comes from
+            // Youdao and only what it does not know is handed to the AI endpoint.
             scope.launch {
+                val entry = youdao.lookup(text).getOrNull()
+
+                if (entry != null) {
+                    selection = selection?.copy(dictionary = entry, isLoading = false)
+
+                    return@launch
+                }
+
                 val result = translation.translateNow(text)
 
                 selection = selection?.copy(
+                    dictionary = null,
                     translation = result.getOrNull(),
                     error = result.exceptionOrNull()?.message,
                     isLoading = false,
@@ -198,6 +212,7 @@ fun ArticleReaderContent(
             translation = state.translation,
             error = state.error,
             isLoading = state.isLoading,
+            dictionary = state.dictionary,
             obsidianMessage = state.obsidianMessageRes?.let { stringResource(it) },
             onAddToObsidian = {
                 scope.launch {
@@ -211,7 +226,9 @@ fun ArticleReaderContent(
                                 url = article.url?.toString().orEmpty(),
                                 feed = article.feedName,
                                 sourceText = state.source,
-                                translation = state.translation.orEmpty(),
+                                translation = state.translation
+                                    ?: state.dictionary?.toMarkdown()
+                                    .orEmpty(),
                             )
                         ).fold(
                             onSuccess = { R.string.translation_obsidian_saved },
@@ -232,6 +249,7 @@ private data class SelectionTranslation(
     val translation: String? = null,
     val error: String? = null,
     val isLoading: Boolean = false,
+    val dictionary: DictionaryEntry? = null,
     val obsidianMessageRes: Int? = null,
 )
 

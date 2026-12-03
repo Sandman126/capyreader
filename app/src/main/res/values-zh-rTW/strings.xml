@@ -384,6 +384,8 @@
     <string name="settings_translation_close">關閉</string>
     <string name="settings_translation_prompt_title">提示詞</string>
     <string name="settings_translation_prompt_hint">每次翻譯請求都會送出的系統提示詞</string>
+    <string name="settings_translation_selection_prompt_title">選詞翻譯提示詞</string>
+    <string name="settings_translation_selection_prompt_hint">詞典裡沒有該詞條時使用這段提示詞</string>
     <string name="settings_obsidian_folder_title">筆記庫資料夾</string>
     <string name="settings_obsidian_folder_hint">接收筆記的 Obsidian 筆記庫資料夾</string>
     <string name="settings_obsidian_note_path_title">筆記路徑</string>
@@ -399,6 +401,7 @@
     <string name="selection_search">搜尋</string>
     <string name="selection_select_all">全選</string>
     <string name="translation_sheet_title">譯文</string>
+    <string name="translation_dictionary_title">詞典</string>
     <string name="translation_error">翻譯失敗</string>
     <string name="translation_loading">翻譯中</string>
     <string name="translation_in_progress">正在翻譯內容...</string>

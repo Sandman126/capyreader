@@ -86,6 +86,27 @@ class TranslationService(
         }
     }
 
+    /**
+     * Translates one selected phrase with the reader's own selection prompt. Not cached:
+     * a selection is a one-off and the dictionary answers most single words anyway.
+     */
+    suspend fun translateSelection(text: String): Result<String> {
+        val settings = settings().copy(
+            prompt = appPreferences.translationOptions.selectionPrompt
+                .get()
+                .ifBlank { TranslationDefaults.SELECTION_PROMPT },
+        )
+
+        if (!settings.isConfigured) {
+            return Result.failure(TranslationError.NotConfigured)
+        }
+
+        return client.translate(settings, listOf(text)).mapCatching { translations ->
+            translations.firstOrNull()?.takeIf { it.isNotBlank() }
+                ?: throw TranslationError.InvalidResponse
+        }
+    }
+
     fun resolved(texts: Collection<String>): Map<String, String> {
         return texts.mapNotNull { text -> cache[text]?.let { text to it } }.toMap()
     }

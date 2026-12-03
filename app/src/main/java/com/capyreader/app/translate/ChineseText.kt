@@ -1,7 +1,7 @@
 package com.capyreader.app.translate
 
 /** Han characters: the base block, extension A, and the compatibility ideographs. */
-private fun Char.isHan(): Boolean {
+internal fun Char.isHan(): Boolean {
     val code = code
 
     return code in 0x3400..0x4DBF || code in 0x4E00..0x9FFF || code in 0xF900..0xFAFF
