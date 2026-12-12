@@ -53,6 +53,10 @@ dependencies {
     implementation(libs.okhttp.client)
     implementation(libs.sqldelight.sqlite.driver)
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.11.0")
+
+    testImplementation(kotlin("test"))
+    testImplementation(libs.tests.junit)
+    testImplementation(libs.tests.kotlinx.coroutines)
 }
 
 compose.desktop {
