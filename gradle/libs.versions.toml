@@ -5,14 +5,9 @@ coil = "3.6.3"
 coroutines = "1.11.0"
 glance-material3 = "1.2.0"
 kotlin = "2.4.21"
-<<<<<<< HEAD
 compose-multiplatform = "1.13.0"
-ksp = "2.3.14"
-androidx-lifecycle-runtime = "2.11.0"
-=======
 ksp = "2.3.15"
 androidx-lifecycle-runtime = "2.11.1"
->>>>>>> upstream/main
 mockk = "1.14.11"
 mockwebserver3 = "5.5.0"
 navigation-compose = "2.10.2"
