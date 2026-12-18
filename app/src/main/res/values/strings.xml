@@ -23,11 +23,11 @@
     <string name="edit_feed_submit">Save</string>
     <string name="dialog_cancel">Cancel</string>
     <string name="folder_action_delete_title">Delete Folder</string>
-    <string name="folder_action_delete_message">Are you sure you want to delete tag \"%1$s\"?</string>
+    <string name="folder_action_delete_message">Are you sure you want to delete folder \"%1$s\"?</string>
     <string name="folder_action_delete_confirm">Delete</string>
     <string name="folder_action_edit">Rename</string>
-    <string name="folder_action_edit_success">Tag updated</string>
-    <string name="folder_action_edit_error">Error updating tag</string>
+    <string name="folder_action_edit_success">Folder updated</string>
+    <string name="folder_action_edit_error">Error updating folder</string>
     <string name="folder_name_title">Name</string>
     <string name="feed_action_unsubscribe_title">Unsubscribe</string>
     <string name="settings">Open settings</string>
@@ -46,11 +46,6 @@
     <string name="article_view_unstar">Remove star</string>
     <string name="refresh_manually_only">Manually only</string>
     <string name="refresh_minutes">Every %1$d minutes</string>
-    <plurals name="refresh_hours">
-        <item quantity="one">Every hour</item>
-        <item quantity="many">Every %d hours</item>
-        <item quantity="other">Every %d hours</item>
-    </plurals>
     <string name="refresh_feeds_menu_label">Refresh Feeds</string>
     <string name="nav_headline_folders">Folders</string>
     <string name="nav_headline_saved_searches">Searches</string>
@@ -241,7 +236,6 @@
     <string name="settings_reader_title">Reader</string>
     <string name="settings_options_reader_pin_top_toolbar">Pin Toolbars</string>
     <string name="settings_reader_render_math_title">Render math formulas (Experimental)</string>
-
     <string name="article_bottom_bar_next_article">Go to next article</string>
     <string name="settings_gestures_reader_swipe_down">Swipe Down</string>
     <string name="settings_gestures_reader_swipe_up">Swipe Up</string>
@@ -437,4 +431,9 @@
     <string name="translation_obsidian_saved">Added to your Obsidian note</string>
     <string name="translation_obsidian_error">Could not write the Obsidian note</string>
     <string name="translation_obsidian_not_configured">Choose a vault folder in Settings, Translation</string>
+    <plurals name="refresh_hours">
+        <item quantity="one">Every hour</item>
+        <item quantity="many">Every %d hours</item>
+        <item quantity="other">Every %d hours</item>
+    </plurals>
 </resources>

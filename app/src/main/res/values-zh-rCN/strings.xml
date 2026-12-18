@@ -105,9 +105,6 @@
     <string name="extract_full_content">提取完整内容</string>
     <string name="mark_all_read_dialog_submit">确认</string>
     <string name="empty_onboarding_prompt">请添加订阅源以开始</string>
-    <plurals name="refresh_hours">
-        <item quantity="other">每 %d 小时</item>
-    </plurals>
     <string name="nav_headline_folders">标签</string>
     <string name="article_share">分享文章</string>
     <string name="article_actions_open_menu">打开文章操作</string>
@@ -427,4 +424,8 @@
     <string name="translation_obsidian_saved">已添加到 Obsidian 笔记</string>
     <string name="translation_obsidian_error">无法写入 Obsidian 笔记</string>
     <string name="translation_obsidian_not_configured">请先在 设置 - 翻译 里选择笔记库目录</string>
+    <string name="settings_reader_render_math_title">渲染数学公式（实验性）</string>
+    <plurals name="refresh_hours">
+        <item quantity="other">每 %d 小时</item>
+    </plurals>
 </resources>

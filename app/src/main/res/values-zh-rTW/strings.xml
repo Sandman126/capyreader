@@ -13,9 +13,6 @@
     <string name="article_view_star">星標</string>
     <string name="refresh_manually_only">僅手動</string>
     <string name="refresh_minutes">每 %1$d 分鐘</string>
-    <plurals name="refresh_hours">
-        <item quantity="other">每 %d 小時</item>
-    </plurals>
     <string name="refresh_feeds_menu_label">重新整理訂閱源</string>
     <string name="nav_headline_folders">標籤</string>
     <string name="nav_headline_feeds">訂閱源</string>
@@ -410,4 +407,10 @@
     <string name="translation_obsidian_saved">已加入 Obsidian 筆記</string>
     <string name="translation_obsidian_error">無法寫入 Obsidian 筆記</string>
     <string name="translation_obsidian_not_configured">請先在 設定 - 翻譯 選擇筆記庫資料夾</string>
+    <string name="article_list_row_swipe_share">分享文章</string>
+    <string name="settings_reduce_motion_subtitle">略過轉場與動作效果</string>
+    <string name="settings_e_ink_keep_screen_on_title">保持螢幕開啟</string>
+    <plurals name="refresh_hours">
+        <item quantity="other">每 %d 小時</item>
+    </plurals>
 </resources>

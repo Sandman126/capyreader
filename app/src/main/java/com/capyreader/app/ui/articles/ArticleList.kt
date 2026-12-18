@@ -57,6 +57,7 @@ fun ArticleList(
     showNewArticles: Boolean = false,
     scrollToTop: () -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(),
+    modifier: Modifier = Modifier,
 ) {
     val translation = koinInject<ArticleTranslation>()
     val isFastScroll by rememberFastScroll(listState)
